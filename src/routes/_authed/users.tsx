@@ -5,7 +5,7 @@ import {
   stripSearchParams,
   useNavigate,
 } from '@tanstack/react-router'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
@@ -45,8 +45,8 @@ export const Route = createFileRoute('/_authed/users')({
   },
   loader: async ({ context, deps }) => {
     const { queryClient } = context
-    void queryClient.prefetchQuery(usersCountQuery('pending'))
-    void queryClient.prefetchQuery(usersCountQuery('approved'))
+    void queryClient.query(usersCountQuery('pending')).catch(noop)
+    void queryClient.query(usersCountQuery('approved')).catch(noop)
     const { data, meta } = await queryClient.query({
       ...usersListQuery(deps),
       staleTime: 'static',
