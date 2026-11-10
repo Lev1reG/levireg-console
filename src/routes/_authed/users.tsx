@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
+import { CreateUserDialog } from '#/components/users/create-user-dialog'
 import { ModerationDialog } from '#/components/users/moderation-dialog'
 import type { Target } from '#/components/users/moderation-dialog'
 import { useModeration } from '#/components/users/use-moderation'
@@ -64,19 +65,24 @@ export const Route = createFileRoute('/_authed/users')({
   component: Users,
 })
 
-function Header() {
+function Header({ onCreate }: { onCreate?: () => void }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-      <CreateButton className="hidden md:inline-flex" />
+      <CreateButton className="hidden md:inline-flex" onClick={onCreate} />
     </div>
   )
 }
 
-// Wired to the Create User dialog in its own ticket.
-function CreateButton({ className }: { className?: string }) {
+function CreateButton({
+  className,
+  onClick,
+}: {
+  className?: string
+  onClick?: () => void
+}) {
   return (
-    <Button className={className}>
+    <Button className={className} onClick={onClick}>
       <Plus data-icon="inline-start" />
       Create User
     </Button>
@@ -117,6 +123,7 @@ function Users() {
       ? undefined
       : pending + approved
 
+  const [creating, setCreating] = useState(false)
   const { busy, run } = useModeration()
   const [target, setTarget] = useState<Target | null>(null)
   const onAction = (action: Target['action'], user: Target['user']) =>
@@ -147,8 +154,11 @@ function Users() {
 
   return (
     <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">
-      <Header />
-      <CreateButton className="h-11 w-full md:hidden" />
+      <Header onCreate={() => setCreating(true)} />
+      <CreateButton
+        className="h-11 w-full md:hidden"
+        onClick={() => setCreating(true)}
+      />
       <Tabs
         value={search.status}
         onValueChange={(status) =>
@@ -177,7 +187,7 @@ function Users() {
           <p className="text-sm text-muted-foreground">
             Users you create or approve will show up here.
           </p>
-          <CreateButton />
+          <CreateButton onClick={() => setCreating(true)} />
         </div>
       ) : (
         <>
@@ -190,6 +200,7 @@ function Users() {
           <UsersFooter search={search} total={meta.total} />
         </>
       )}
+      <CreateUserDialog open={creating} onOpenChange={setCreating} />
       <ModerationDialog
         target={target}
         onCancel={() => setTarget(null)}
