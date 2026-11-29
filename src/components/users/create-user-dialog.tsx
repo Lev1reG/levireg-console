@@ -1,25 +1,11 @@
 import { useState } from 'react'
-import { useForm } from '@tanstack/react-form'
 import { Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
+import { FormDialog } from '#/components/form-dialog'
+import { setFieldErrors, useAppForm } from '#/components/form'
 import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '#/components/ui/field'
+import { FieldDescription } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
-import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
 import { useWrite } from '#/hooks/use-write'
 import { api } from '#/lib/api'
 import { USERS_KEY } from '#/lib/users'
@@ -72,6 +58,11 @@ const TEXT_FIELDS = [
   },
 ] as const
 
+const ROLES = [
+  { value: 'member', label: 'Member' },
+  { value: 'superadmin', label: 'Superadmin' },
+]
+
 function focusFirstInvalid() {
   // Wait for React to paint aria-invalid after the error map update.
   requestAnimationFrame(() =>
@@ -105,14 +96,7 @@ function CreateUserForm({
       refresh: USERS_KEY,
       onDone,
       onFieldErrors: (errors) => {
-        form.setErrorMap({
-          onSubmit: {
-            form: undefined,
-            fields: Object.fromEntries(
-              Object.entries(errors).map(([k, message]) => [k, { message }]),
-            ),
-          },
-        })
+        setFieldErrors(form, errors)
         focusFirstInvalid()
       },
       validation: {
@@ -136,7 +120,7 @@ function CreateUserForm({
     onBusyChange,
   )
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       username: '',
       email: '',
@@ -161,51 +145,30 @@ function CreateUserForm({
   const passwordType = showPassword ? 'text' : 'password'
 
   return (
-    <form
-      noValidate
-      data-slot="create-user-form"
-      onSubmit={(e) => {
-        e.preventDefault()
-        void form.handleSubmit()
-      }}
-    >
-      <FieldGroup>
+    <form.AppForm>
+      <form.Form data-slot="create-user-form">
         {TEXT_FIELDS.map(({ name, label, placeholder, type }) => (
-          <form.Field key={name} name={name}>
-            {(field) => {
-              const invalid =
-                field.state.meta.isTouched && !field.state.meta.isValid
-              return (
-                <Field data-invalid={invalid}>
-                  <FieldLabel htmlFor={`cu-${name}`}>{label}</FieldLabel>
-                  <Input
-                    id={`cu-${name}`}
-                    name={name}
-                    type={type}
-                    autoComplete="off"
-                    placeholder={placeholder}
-                    value={field.state.value}
-                    onBlur={field.handleBlur}
-                    onChange={(e) => field.handleChange(e.target.value)}
-                    aria-invalid={invalid}
-                  />
-                  {invalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              )
-            }}
-          </form.Field>
+          <form.AppField key={name} name={name}>
+            {(field) => (
+              <field.TextField
+                label={label}
+                placeholder={placeholder}
+                type={type}
+              />
+            )}
+          </form.AppField>
         ))}
 
-        <form.Field name="password">
-          {(field) => {
-            const invalid =
-              field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="cu-password">Password</FieldLabel>
+        <form.AppField name="password">
+          {(field) => (
+            <field.FieldShell
+              label="Password"
+              hint={<FieldDescription>8–256 characters.</FieldDescription>}
+            >
+              {(id) => (
                 <div className="relative">
                   <Input
-                    id="cu-password"
+                    id={id}
                     name="password"
                     type={passwordType}
                     autoComplete="new-password"
@@ -213,7 +176,7 @@ function CreateUserForm({
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
-                    aria-invalid={invalid}
+                    aria-invalid={!field.state.meta.isValid}
                   />
                   <Button
                     type="button"
@@ -228,84 +191,54 @@ function CreateUserForm({
                     {showPassword ? <EyeOff /> : <Eye />}
                   </Button>
                 </div>
-                {invalid ? (
-                  <FieldError errors={field.state.meta.errors} />
-                ) : (
-                  <FieldDescription>8–256 characters.</FieldDescription>
-                )}
-              </Field>
-            )
-          }}
-        </form.Field>
+              )}
+            </field.FieldShell>
+          )}
+        </form.AppField>
 
-        <form.Field name="confirm">
-          {(field) => {
-            const invalid =
-              field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="cu-confirm">Confirm password</FieldLabel>
+        <form.AppField name="confirm">
+          {(field) => (
+            <field.FieldShell label="Confirm password">
+              {(id) => (
                 <Input
-                  id="cu-confirm"
+                  id={id}
                   name="confirm"
                   type={passwordType}
                   autoComplete="new-password"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={invalid}
+                  aria-invalid={!field.state.meta.isValid}
                 />
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
-
-        <form.Field name="role">
-          {(field) => (
-            <Field>
-              <FieldLabel id="cu-role-label">Role</FieldLabel>
-              <ToggleGroup
-                variant="outline"
-                aria-labelledby="cu-role-label"
-                value={[field.state.value]}
-                // Single select; an empty value means a deselect click, which is ignored.
-                onValueChange={(v) =>
-                  v[0] && field.handleChange(v[0] as Values['role'])
-                }
-              >
-                <ToggleGroupItem value="member">Member</ToggleGroupItem>
-                <ToggleGroupItem value="superadmin">Superadmin</ToggleGroupItem>
-              </ToggleGroup>
-              {field.state.value === 'superadmin' && (
-                <FieldDescription>
-                  Superadmins have full control. The role can't be changed after
-                  creation.
-                </FieldDescription>
               )}
-            </Field>
+            </field.FieldShell>
           )}
-        </form.Field>
+        </form.AppField>
 
-        <form.Subscribe selector={(s) => s.isSubmitting}>
-          {(isSubmitting) => (
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={onDone}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Creating…' : 'Create User'}
-              </Button>
-            </DialogFooter>
+        <form.AppField name="role">
+          {(field) => (
+            <field.ToggleField
+              label="Role"
+              options={ROLES}
+              hint={
+                field.state.value === 'superadmin' && (
+                  <FieldDescription>
+                    Superadmins have full control. The role can't be changed
+                    after creation.
+                  </FieldDescription>
+                )
+              }
+            />
           )}
-        </form.Subscribe>
-      </FieldGroup>
-    </form>
+        </form.AppField>
+
+        <form.SubmitFooter
+          label="Create User"
+          pendingLabel="Creating…"
+          onCancel={onDone}
+        />
+      </form.Form>
+    </form.AppForm>
   )
 }
 
@@ -316,30 +249,15 @@ export function CreateUserDialog({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const [busy, setBusy] = useState(false)
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!busy) onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
+      title="Create User"
+      description="Users created here are approved immediately and can sign in right away."
+      className="max-h-[90svh] overflow-y-auto sm:max-w-[480px]"
     >
-      <DialogContent
-        className="max-h-[90svh] overflow-y-auto sm:max-w-[480px]"
-        showCloseButton={!busy}
-      >
-        <DialogHeader>
-          <DialogTitle>Create User</DialogTitle>
-          <DialogDescription>
-            Users created here are approved immediately and can sign in right
-            away.
-          </DialogDescription>
-        </DialogHeader>
-        <CreateUserForm
-          onDone={() => onOpenChange(false)}
-          onBusyChange={setBusy}
-        />
-      </DialogContent>
-    </Dialog>
+      {(props) => <CreateUserForm {...props} />}
+    </FormDialog>
   )
 }

@@ -1,27 +1,14 @@
-import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { useForm } from '@tanstack/react-form'
 import { format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 import { z } from 'zod'
+import { FormDialog } from '#/components/form-dialog'
+import { setFieldErrors, useAppForm } from '#/components/form'
 import { Button } from '#/components/ui/button'
 import { Calendar } from '#/components/ui/calendar'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '#/components/ui/field'
+import { DialogFooter } from '#/components/ui/dialog'
+import { FieldDescription } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import {
   Popover,
@@ -80,31 +67,17 @@ export function TransactionDialog({
   month?: string
   onOpenChange: (open: boolean) => void
 }) {
-  const [busy, setBusy] = useState(false)
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!busy) onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
+      title={transaction ? 'Edit Transaction' : 'Add Transaction'}
+      description="The category decides whether this is income or expense."
     >
-      <DialogContent className="sm:max-w-[420px]" showCloseButton={!busy}>
-        <DialogHeader>
-          <DialogTitle>
-            {transaction ? 'Edit Transaction' : 'Add Transaction'}
-          </DialogTitle>
-          <DialogDescription>
-            The category decides whether this is income or expense.
-          </DialogDescription>
-        </DialogHeader>
-        <TransactionForm
-          transaction={transaction}
-          month={month}
-          onDone={() => onOpenChange(false)}
-          onBusyChange={setBusy}
-        />
-      </DialogContent>
-    </Dialog>
+      {(props) => (
+        <TransactionForm transaction={transaction} month={month} {...props} />
+      )}
+    </FormDialog>
   )
 }
 
@@ -142,15 +115,7 @@ function TransactionForm({
         savedToast(transaction ? 'updated' : 'added', body.date, month),
       refresh: BUDGET_KEY,
       onDone,
-      onFieldErrors: (errors) =>
-        form.setErrorMap({
-          onSubmit: {
-            form: undefined,
-            fields: Object.fromEntries(
-              Object.entries(errors).map(([k, message]) => [k, { message }]),
-            ),
-          },
-        }),
+      onFieldErrors: (errors) => setFieldErrors(form, errors),
       validation: { fields: FIELDS },
       codes: {
         transaction_not_found: {
@@ -168,7 +133,7 @@ function TransactionForm({
     onBusyChange,
   )
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       category_id: transaction?.category.id ?? '',
       amount: transaction ? String(transaction.amount) : '',
@@ -206,30 +171,24 @@ function TransactionForm({
     label: `${c.name} · ${c.direction === 'income' ? 'Income' : 'Expense'}`,
   }))
 
+  const date = (value: string) => (value ? parseISO(value) : undefined)
+
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        void form.handleSubmit()
-      }}
-    >
-      <FieldGroup>
-        <form.Field name="category_id">
-          {(field) => {
-            const invalid = !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="tx-category">Category</FieldLabel>
+    <form.AppForm>
+      <form.Form>
+        <form.AppField name="category_id">
+          {(field) => (
+            <field.FieldShell label="Category">
+              {(id) => (
                 <Select
                   value={field.state.value || null}
                   items={items}
                   onValueChange={(v) => field.handleChange(v ?? '')}
                 >
                   <SelectTrigger
-                    id="tx-category"
+                    id={id}
                     className="h-11 w-full md:h-8"
-                    aria-invalid={invalid}
+                    aria-invalid={!field.state.meta.isValid}
                   >
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
@@ -241,23 +200,19 @@ function TransactionForm({
                     ))}
                   </SelectContent>
                 </Select>
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
+              )}
+            </field.FieldShell>
+          )}
+        </form.AppField>
 
-        <form.Field name="amount">
-          {(field) => {
-            const invalid =
-              field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="tx-amount">Amount</FieldLabel>
+        <form.AppField name="amount">
+          {(field) => (
+            <field.FieldShell label="Amount">
+              {(id) => (
                 <div className="flex items-center gap-2">
                   <span className="text-sm text-muted-foreground">Rp</span>
                   <Input
-                    id="tx-amount"
+                    id={id}
                     inputMode="numeric"
                     autoComplete="off"
                     placeholder="0"
@@ -267,29 +222,26 @@ function TransactionForm({
                     onChange={(e) =>
                       field.handleChange(cleanAmount(e.target.value))
                     }
-                    aria-invalid={invalid}
+                    aria-invalid={!field.state.meta.isValid}
                   />
                 </div>
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
+              )}
+            </field.FieldShell>
+          )}
+        </form.AppField>
 
-        <form.Field name="date">
-          {(field) => {
-            const invalid = !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="tx-date">Date</FieldLabel>
+        <form.AppField name="date">
+          {(field) => (
+            <field.FieldShell label="Date">
+              {(id) => (
                 <Popover>
                   <PopoverTrigger
                     render={
                       <Button
-                        id="tx-date"
+                        id={id}
                         variant="outline"
                         className="h-11 w-full justify-start font-normal md:h-8"
-                        aria-invalid={invalid}
+                        aria-invalid={!field.state.meta.isValid}
                       />
                     }
                   >
@@ -301,70 +253,50 @@ function TransactionForm({
                   <PopoverContent className="w-auto p-0">
                     <Calendar
                       mode="single"
-                      selected={
-                        field.state.value
-                          ? parseISO(field.state.value)
-                          : undefined
-                      }
-                      defaultMonth={
-                        field.state.value
-                          ? parseISO(field.state.value)
-                          : undefined
-                      }
+                      selected={date(field.state.value)}
+                      defaultMonth={date(field.state.value)}
                       onSelect={(d) => {
                         if (d) field.handleChange(format(d, 'yyyy-MM-dd'))
                       }}
                     />
                   </PopoverContent>
                 </Popover>
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
+              )}
+            </field.FieldShell>
+          )}
+        </form.AppField>
 
-        <form.Field name="note">
-          {(field) => {
-            const invalid = !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="tx-note">Note (optional)</FieldLabel>
+        <form.AppField name="note">
+          {(field) => (
+            <field.FieldShell
+              label="Note (optional)"
+              footer={
+                <FieldDescription className="text-right tabular-nums">
+                  {field.state.value.trim().length}/{NOTE_MAX}
+                </FieldDescription>
+              }
+            >
+              {(id) => (
                 <Textarea
-                  id="tx-note"
+                  id={id}
                   autoComplete="off"
                   className="field-sizing-fixed min-h-24 resize-y"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={invalid}
+                  aria-invalid={!field.state.meta.isValid}
                 />
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-                <FieldDescription className="text-right tabular-nums">
-                  {field.state.value.trim().length}/{NOTE_MAX}
-                </FieldDescription>
-              </Field>
-            )
-          }}
-        </form.Field>
-
-        <form.Subscribe selector={(s) => s.isSubmitting}>
-          {(isSubmitting) => (
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={onDone}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : transaction ? 'Save' : 'Add'}
-              </Button>
-            </DialogFooter>
+              )}
+            </field.FieldShell>
           )}
-        </form.Subscribe>
-      </FieldGroup>
-    </form>
+        </form.AppField>
+
+        <form.SubmitFooter
+          label={transaction ? 'Save' : 'Add'}
+          pendingLabel="Saving…"
+          onCancel={onDone}
+        />
+      </form.Form>
+    </form.AppForm>
   )
 }
