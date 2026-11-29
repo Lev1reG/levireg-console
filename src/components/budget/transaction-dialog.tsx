@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
+import { format, parseISO } from 'date-fns'
+import { CalendarIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
+import { Calendar } from '#/components/ui/calendar'
 import {
   Dialog,
   DialogContent,
@@ -21,6 +24,11 @@ import {
   FieldLabel,
 } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '#/components/ui/popover'
 import {
   Select,
   SelectContent,
@@ -291,15 +299,41 @@ function TransactionForm({
             return (
               <Field data-invalid={invalid}>
                 <FieldLabel htmlFor="tx-date">Date</FieldLabel>
-                <Input
-                  id="tx-date"
-                  type="date"
-                  className="h-11 md:h-8"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={invalid}
-                />
+                <Popover>
+                  <PopoverTrigger
+                    render={
+                      <Button
+                        id="tx-date"
+                        variant="outline"
+                        className="h-11 w-full justify-start font-normal md:h-8"
+                        aria-invalid={invalid}
+                      />
+                    }
+                  >
+                    <CalendarIcon />
+                    {field.state.value
+                      ? format(parseISO(field.state.value), 'PPP')
+                      : 'Pick a date'}
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={
+                        field.state.value
+                          ? parseISO(field.state.value)
+                          : undefined
+                      }
+                      defaultMonth={
+                        field.state.value
+                          ? parseISO(field.state.value)
+                          : undefined
+                      }
+                      onSelect={(d) => {
+                        if (d) field.handleChange(format(d, 'yyyy-MM-dd'))
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
                 {invalid && <FieldError errors={field.state.meta.errors} />}
               </Field>
             )
