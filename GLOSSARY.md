@@ -19,3 +19,7 @@ _Avoid_: logout, log out
 **Signed in**:
 The console's state while it holds a Session levireg-core still accepts. Anything else is **signed out**.
 _Avoid_: logged in, authenticated
+
+**Write outcome**:
+What the console tells and shows a User after a change they asked levireg-core to make (add, edit, delete, approve, reject) succeeds or fails: confirmation, a refreshed view, a problem tied to one field, or a failure they can try again.
+_Avoid_: mutation result, save response, error handling
