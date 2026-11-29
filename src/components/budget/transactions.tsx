@@ -1,3 +1,5 @@
+import { Pencil, Trash2 } from 'lucide-react'
+import { Button } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
@@ -8,11 +10,16 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { formatTxDate } from '#/lib/budget'
+import { formatTxDate, txLabel } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
 import { Amount } from './amount'
 
 const heads = ['Date', 'Category', 'Note', 'Amount']
+
+type Actions = {
+  onEdit: (t: Transaction) => void
+  onDelete: (t: Transaction) => void
+}
 
 const signed = (t: Transaction) =>
   t.category.direction === 'income' ? t.amount : -t.amount
@@ -28,7 +35,35 @@ function CategoryCell({ t }: { t: Transaction }) {
   )
 }
 
-export function TransactionsTable({ items }: { items: Transaction[] }) {
+function RowActions({ t, onEdit, onDelete }: Actions & { t: Transaction }) {
+  return (
+    <div className="flex justify-end">
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-11 md:size-8"
+        aria-label={txLabel('Edit', t)}
+        onClick={() => onEdit(t)}
+      >
+        <Pencil />
+      </Button>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="size-11 md:size-8"
+        aria-label={txLabel('Delete', t)}
+        onClick={() => onDelete(t)}
+      >
+        <Trash2 />
+      </Button>
+    </div>
+  )
+}
+
+export function TransactionsTable({
+  items,
+  ...actions
+}: { items: Transaction[] } & Actions) {
   return (
     <Table>
       <TableHeader>
@@ -38,6 +73,9 @@ export function TransactionsTable({ items }: { items: Transaction[] }) {
               {h}
             </TableHead>
           ))}
+          <TableHead className="w-24">
+            <span className="sr-only">Actions</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -55,6 +93,9 @@ export function TransactionsTable({ items }: { items: Transaction[] }) {
             <TableCell className="text-right">
               <Amount value={signed(t)} />
             </TableCell>
+            <TableCell>
+              <RowActions t={t} {...actions} />
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -62,7 +103,10 @@ export function TransactionsTable({ items }: { items: Transaction[] }) {
   )
 }
 
-export function TransactionsCards({ items }: { items: Transaction[] }) {
+export function TransactionsCards({
+  items,
+  ...actions
+}: { items: Transaction[] } & Actions) {
   return (
     <ul className="flex flex-col gap-3">
       {items.map((t) => (
@@ -81,6 +125,7 @@ export function TransactionsCards({ items }: { items: Transaction[] }) {
               <div className="text-sm text-muted-foreground">
                 {t.note ?? '—'}
               </div>
+              <RowActions t={t} {...actions} />
             </CardContent>
           </Card>
         </li>

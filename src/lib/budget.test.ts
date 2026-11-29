@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   budgetSearchSchema,
+  cleanAmount,
+  savedToast,
   currentMonth,
   formatRupiah,
   formatSignedRupiah,
@@ -88,5 +90,25 @@ describe('formatting', () => {
   it('formats months and dates', () => {
     expect(monthLabel('2026-10')).toBe('October 2026')
     expect(formatTxDate('2026-11-28')).toBe('Nov 28, 2026')
+  })
+})
+
+describe('cleanAmount', () => {
+  it('keeps digits and drops leading zeros', () => {
+    expect(cleanAmount('Rp 1.2a3')).toBe('123')
+    expect(cleanAmount('007')).toBe('7')
+    expect(cleanAmount('')).toBe('')
+  })
+})
+
+describe('savedToast', () => {
+  it('names the month only when outside the viewed one', () => {
+    expect(savedToast('added', '2026-10-05', '2026-11')).toBe(
+      'Transaction added in October 2026',
+    )
+    expect(savedToast('updated', '2026-11-05', '2026-11')).toBe(
+      'Transaction updated',
+    )
+    expect(savedToast('added', '2026-10-05')).toBe('Transaction added')
   })
 })

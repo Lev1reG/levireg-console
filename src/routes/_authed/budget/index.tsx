@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Link,
   createFileRoute,
@@ -6,9 +6,12 @@ import {
   stripSearchParams,
   useNavigate,
 } from '@tanstack/react-router'
+import { Plus } from 'lucide-react'
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { DeleteTransactionDialog } from '#/components/budget/delete-transaction-dialog'
 import { MonthPicker } from '#/components/budget/month-picker'
 import { Summary, SummarySkeleton } from '#/components/budget/summary'
+import { TransactionDialog } from '#/components/budget/transaction-dialog'
 import {
   TransactionsCards,
   TransactionsSkeleton,
@@ -34,6 +37,7 @@ import {
   summaryQuery,
   transactionsQuery,
 } from '#/lib/budget'
+import type { Transaction } from '#/lib/budget'
 import { pastEndPage } from '#/lib/users'
 
 export const Route = createFileRoute('/_authed/budget/')({
@@ -129,6 +133,9 @@ function Budget() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/budget/' })
   const month = selectedMonth(search.month)
+  // `true` = add dialog, a Transaction = edit dialog.
+  const [editing, setEditing] = useState<Transaction | boolean>(false)
+  const [deleting, setDeleting] = useState<Transaction | null>(null)
   const {
     data: { data: items, meta },
   } = useSuspenseQuery(transactionsQuery(month, search))
@@ -144,6 +151,10 @@ function Budget() {
     <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
+        <Button className="h-11 md:h-8" onClick={() => setEditing(true)}>
+          <Plus data-icon="inline-start" />
+          Add transaction
+        </Button>
         <MonthPicker
           month={month}
           onChange={(m) =>
@@ -195,16 +206,25 @@ function Budget() {
               <p className="text-sm text-muted-foreground">
                 Nothing recorded for {monthLabel(month)}.
               </p>
+              <Button onClick={() => setEditing(true)}>Add transaction</Button>
             </>
           )}
         </div>
       ) : (
         <>
           <div className="hidden md:block">
-            <TransactionsTable items={items} />
+            <TransactionsTable
+              items={items}
+              onEdit={setEditing}
+              onDelete={setDeleting}
+            />
           </div>
           <div className="md:hidden">
-            <TransactionsCards items={items} />
+            <TransactionsCards
+              items={items}
+              onEdit={setEditing}
+              onDelete={setDeleting}
+            />
           </div>
           <PaginationFooter
             page={search.page}
@@ -217,6 +237,18 @@ function Budget() {
           />
         </>
       )}
+      <TransactionDialog
+        // Remount per target so the form starts from its defaults.
+        key={typeof editing === 'object' ? editing.id : 'add'}
+        open={editing !== false}
+        transaction={typeof editing === 'object' ? editing : undefined}
+        month={month}
+        onOpenChange={(o) => !o && setEditing(false)}
+      />
+      <DeleteTransactionDialog
+        transaction={deleting}
+        onClose={() => setDeleting(null)}
+      />
     </main>
   )
 }

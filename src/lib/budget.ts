@@ -112,3 +112,24 @@ export const transactionsQuery = (
         query: { month, category_id: category, page, per_page },
       }),
   })
+
+export const AMOUNT_MAX = 999_999_999_999
+export const NOTE_MAX = 255
+
+// Digits only, no leading zeros ("007" -> "7"); the input stores this string.
+export const cleanAmount = (s: string) =>
+  s.replace(/\D/g, '').replace(/^0+/, '')
+
+// Success toast; names the month when the date is outside the viewed one.
+export const savedToast = (
+  verb: 'added' | 'updated',
+  date: string,
+  viewedMonth?: string,
+) =>
+  viewedMonth && date.slice(0, 7) !== viewedMonth
+    ? `Transaction ${verb} in ${monthLabel(date.slice(0, 7))}`
+    : `Transaction ${verb}`
+
+// "Edit transaction: Food, Nov 28, 2026"
+export const txLabel = (verb: string, t: Transaction) =>
+  `${verb} transaction: ${t.category.name}, ${formatTxDate(t.date)}`
