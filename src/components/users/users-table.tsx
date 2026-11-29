@@ -8,7 +8,7 @@ import {
 } from '#/components/ui/table'
 import { Skeleton } from '#/components/ui/skeleton'
 import type { components } from '#/lib/api.gen'
-import { formatDate } from './format'
+import { formatDate } from '#/lib/format'
 import { RoleBadge, StatusBadge } from './user-badges'
 import { UserActions } from './user-actions'
 import type { UserActionProps } from './user-actions'
