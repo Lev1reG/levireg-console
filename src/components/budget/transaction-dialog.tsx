@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '#/components/ui/select'
+import { Textarea } from '#/components/ui/textarea'
 import { api, apiCode, apiEnvelope } from '#/lib/api'
 import {
   AMOUNT_MAX,
@@ -346,10 +347,10 @@ function TransactionForm({
             return (
               <Field data-invalid={invalid}>
                 <FieldLabel htmlFor="tx-note">Note (optional)</FieldLabel>
-                <Input
+                <Textarea
                   id="tx-note"
                   autoComplete="off"
-                  className="h-11 md:h-8"
+                  rows={3}
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
