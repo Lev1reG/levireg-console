@@ -5,7 +5,7 @@ export type Envelope = components['schemas']['Envelope']
 export type Meta = components['schemas']['Meta']
 export type Code = components['schemas']['Code']
 
-type Method = 'get' | 'post'
+type Method = 'get' | 'post' | 'patch' | 'delete'
 type ApiPath = Extract<keyof paths, `/api/v1/${string}`>
 
 // Paths that define the method (unused methods are generated as `get?: never`)

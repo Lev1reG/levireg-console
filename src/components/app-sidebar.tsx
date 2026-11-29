@@ -75,7 +75,10 @@ export function AppSidebar({
               <SidebarMenu>
                 {group.items.map(({ title, to, icon: Icon }) => (
                   <SidebarMenuItem key={to}>
-                    <Link to={to} activeOptions={{ exact: true, includeSearch: false }}>
+                    <Link
+                      to={to}
+                      activeOptions={{ exact: true, includeSearch: false }}
+                    >
                       {({ isActive }) => (
                         <SidebarMenuButton
                           isActive={isActive}

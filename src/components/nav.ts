@@ -1,4 +1,4 @@
-import { LayoutDashboard, Users } from 'lucide-react'
+import { LayoutDashboard, Tags, Users, Wallet } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
 export type NavItem = {
@@ -14,6 +14,13 @@ export const navGroups: NavGroup[] = [
   {
     label: 'Overview',
     items: [{ title: 'Dashboard', to: '/', icon: LayoutDashboard }],
+  },
+  {
+    label: 'Finance',
+    items: [
+      { title: 'Budget', to: '/budget', icon: Wallet },
+      { title: 'Categories', to: '/budget/categories', icon: Tags },
+    ],
   },
   {
     label: 'Management',

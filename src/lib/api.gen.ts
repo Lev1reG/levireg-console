@@ -169,6 +169,113 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/budget/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List own Categories
+         * @description All of the caller's Categories, unpaginated; `data` is `[]` when there are none. Other Users' Categories are never visible, Superadmins included.
+         */
+        get: operations["listCategories"];
+        put?: never;
+        /** Create a Category */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Category */
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a Category
+         * @description Partial update; omitted fields are left unchanged.
+         */
+        patch: operations["updateCategory"];
+        trace?: never;
+    };
+    "/api/v1/budget/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Monthly summary
+         * @description Own Income and Expense totals for `month`, by Transaction date. Each list holds only Categories with a Transaction that month, largest total first. An empty month returns zeros and empty lists.
+         */
+        get: operations["monthlySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/transactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a month's Transactions
+         * @description Own Transactions dated within `month`, newest first (Transaction date, then creation time, then id). `data` is `[]` when there are none or the page is past the end.
+         */
+        get: operations["listTransactions"];
+        put?: never;
+        /** Record a Transaction */
+        post: operations["createTransaction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/transactions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a Transaction
+         * @description Permanent.
+         */
+        delete: operations["deleteTransaction"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a Transaction
+         * @description Partial update; omitted fields are left unchanged. The Category may be of the other Direction. A blank `note` clears it.
+         */
+        patch: operations["updateTransaction"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -177,7 +284,27 @@ export interface components {
          * @description Stable outcome identifier. Must match the Code* constants in internal/handler/response.go.
          * @enum {string}
          */
-        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found";
+        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found" | "category_name_taken" | "category_not_found" | "category_in_use" | "transaction_not_found";
+        Category: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            direction: components["schemas"]["Direction"];
+            /** Format: date-time */
+            created_at: string;
+        };
+        CategoryCreate: {
+            /** @description Trimmed; 1 to 50 characters. Unique per User and Direction */
+            name: string;
+            direction: components["schemas"]["Direction"];
+        };
+        CategoryUpdate: {
+            /** @description Trimmed; 1 to 50 characters. */
+            name?: string;
+            direction?: components["schemas"]["Direction"];
+        };
+        /** @enum {string} */
+        Direction: "income" | "expense";
         Envelope: {
             code: components["schemas"]["Code"];
             message?: string;
@@ -193,6 +320,69 @@ export interface components {
             page: number;
             per_page: number;
             /** @description Number of items matching the query across all pages. */
+            total: number;
+        };
+        Transaction: {
+            /** Format: uuid */
+            id: string;
+            category: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                direction: components["schemas"]["Direction"];
+            };
+            /** @description Whole rupiah. The sign comes from the Category's Direction. */
+            amount: number;
+            /**
+             * Format: date
+             * @description Transaction date.
+             */
+            date: string;
+            note: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        TransactionCreate: {
+            /**
+             * Format: uuid
+             * @description One of the caller's Categories.
+             */
+            category_id: string;
+            amount: number;
+            /**
+             * Format: date
+             * @description Defaults to today in Asia/Jakarta. Past and future dates are accepted.
+             */
+            date?: string;
+            /** @description Trimmed; at most 255 characters. */
+            note?: string;
+        };
+        TransactionUpdate: {
+            /** Format: uuid */
+            category_id?: string;
+            amount?: number;
+            /** Format: date */
+            date?: string;
+            /** @description Trimmed; at most 255 characters. Blank clears it. */
+            note?: string;
+        };
+        MonthlySummary: {
+            /** @example 2026-11 */
+            month: string;
+            total_income: number;
+            total_expense: number;
+            /** @description Income minus Expense; negative when Expense is larger. */
+            net: number;
+            income: components["schemas"]["SummaryLine"][];
+            expense: components["schemas"]["SummaryLine"][];
+        };
+        SummaryLine: {
+            category: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                direction: components["schemas"]["Direction"];
+            };
             total: number;
         };
         ProbeStatus: {
@@ -216,6 +406,24 @@ export interface components {
         };
     };
     responses: {
+        /** @description Code `transaction_not_found`: unknown id, malformed id or another User's Transaction. */
+        TransactionNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
+        /** @description Code `category_in_use`: the Category has Transactions. */
+        CategoryInUse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
         /** @description Code `forbidden`: caller is not a Superadmin. */
         Forbidden: {
             headers: {
@@ -647,6 +855,299 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope"];
                 };
             };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Category"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryCreate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the new Category. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Category"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Code `category_name_taken`: the name exists for this Direction, ignoring letter case. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`, no payload. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description Code `category_not_found`: unknown id, malformed id or another User's Category. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            409: components["responses"]["CategoryInUse"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the updated Category. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Category"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Code `category_not_found`: unknown id, malformed id or another User's Category. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            /** @description Code `category_name_taken`, or `category_in_use` when changing the Direction of a Category that has Transactions. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    monthlySummary: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok` with the Monthly summary. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["MonthlySummary"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listTransactions: {
+        parameters: {
+            query: {
+                month: string;
+                /** @description Narrows the list and `meta.total` to one Category. */
+                category_id?: string;
+                page?: number;
+                per_page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok` with Pagination meta. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Transaction"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionCreate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the new Transaction. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Transaction"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`, no payload. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["TransactionNotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateTransaction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransactionUpdate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the updated Transaction. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Transaction"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["TransactionNotFound"];
+            422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };
     };
