@@ -1,7 +1,7 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { api, apiPage } from './api'
-import { pagingShape } from './users'
+import { pagingShape } from './paging'
 import type { components } from './api.gen'
 
 export type Category = components['schemas']['Category']
@@ -30,8 +30,6 @@ export const budgetSearchSchema = z.object({
 })
 
 export type BudgetSearch = z.infer<typeof budgetSearchSchema>
-
-export const BUDGET_DEFAULT_SEARCH = { page: 1, per_page: 20 } as const
 
 // Today in Asia/Jakarta as YYYY-MM-DD. `now` is injectable for tests.
 export const todayJakarta = (now = new Date()) =>

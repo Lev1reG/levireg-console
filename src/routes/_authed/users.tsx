@@ -8,6 +8,7 @@ import {
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
+import { useStepBack } from '#/hooks/use-step-back'
 import { Button } from '#/components/ui/button'
 import { Skeleton } from '#/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '#/components/ui/tabs'
@@ -22,11 +23,11 @@ import { ForbiddenError } from '#/lib/api'
 import { meQuery } from '#/lib/auth'
 import {
   DEFAULT_SEARCH,
-  pastEndPage,
   usersCountQuery,
   usersListQuery,
   usersSearchSchema,
 } from '#/lib/users'
+import { stepBack } from '#/lib/paging'
 import type { Status } from '#/lib/users'
 
 const REFRESH_TOAST_ID = 'users-refresh'
@@ -51,14 +52,13 @@ export const Route = createFileRoute('/_authed/users')({
       ...usersListQuery(deps),
       staleTime: 'static',
     })
-    const last = pastEndPage(data.length, meta)
-    if (last) {
+    stepBack({ data, meta }, (page) => {
       throw redirect({
         to: '/users',
-        search: { ...deps, page: last },
+        search: { ...deps, page },
         replace: true,
       })
-    }
+    })
   },
   pendingMs: 150,
   pendingComponent: UsersSkeleton,
@@ -129,12 +129,9 @@ function Users() {
   const onAction = (action: Target['action'], user: Target['user']) =>
     setTarget({ action, user })
 
-  // After an approve/reject refetch empties the last page, step back.
-  const last = pastEndPage(users.length, meta)
-  useEffect(() => {
-    if (last)
-      void navigate({ search: { ...search, page: last }, replace: true })
-  }, [last, navigate, search])
+  useStepBack({ data: users, meta }, (page) =>
+    navigate({ search: { ...search, page }, replace: true }),
+  )
 
   const refreshFailed = list.isRefetchError
   const { refetch } = list

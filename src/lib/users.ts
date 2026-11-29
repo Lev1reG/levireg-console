@@ -1,22 +1,14 @@
 import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiPage } from './api'
+import { PAGING_DEFAULTS, pagingShape } from './paging'
 
 // Every users query key starts with this, so one invalidation refreshes them all.
 export const USERS_KEY = ['users']
 
-export const PER_PAGE_OPTIONS = [10, 20, 50, 100] as const
 export type Status = 'all' | 'pending' | 'approved'
 
-export const DEFAULT_SEARCH = { status: 'all', page: 1, per_page: 20 } as const
-
-export const pagingShape = {
-  page: z.number().int().min(1).catch(1),
-  per_page: z
-    .number()
-    .refine((n) => (PER_PAGE_OPTIONS as readonly number[]).includes(n))
-    .catch(20),
-}
+export const DEFAULT_SEARCH = { ...PAGING_DEFAULTS, status: 'all' } as const
 
 // Bad values fall back to defaults; /users never shows an error page for them.
 export const usersSearchSchema = z.object({
@@ -49,13 +41,3 @@ export const usersCountQuery = (status: 'pending' | 'approved') =>
         })
       ).meta.total,
   })
-
-// Last page that has rows when the current page is past the end; else undefined.
-export function pastEndPage(
-  count: number,
-  meta: { total: number; per_page: number },
-) {
-  return count === 0 && meta.total > 0
-    ? Math.ceil(meta.total / meta.per_page)
-    : undefined
-}

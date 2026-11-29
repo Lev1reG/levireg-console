@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   Link,
   createFileRoute,
@@ -17,6 +17,7 @@ import {
   TransactionsSkeleton,
   TransactionsTable,
 } from '#/components/budget/transactions'
+import { useStepBack } from '#/hooks/use-step-back'
 import { PaginationFooter } from '#/components/pagination-footer'
 import { Button } from '#/components/ui/button'
 import {
@@ -29,7 +30,6 @@ import {
   SelectValue,
 } from '#/components/ui/select'
 import {
-  BUDGET_DEFAULT_SEARCH,
   budgetSearchSchema,
   categoriesQuery,
   monthLabel,
@@ -38,12 +38,12 @@ import {
   transactionsQuery,
 } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
-import { pastEndPage } from '#/lib/users'
+import { PAGING_DEFAULTS, stepBack } from '#/lib/paging'
 
 export const Route = createFileRoute('/_authed/budget/')({
   staticData: { crumb: 'Budget' },
   validateSearch: budgetSearchSchema,
-  search: { middlewares: [stripSearchParams(BUDGET_DEFAULT_SEARCH)] },
+  search: { middlewares: [stripSearchParams(PAGING_DEFAULTS)] },
   loaderDeps: ({ search }) => search,
   loader: async ({ context, deps }) => {
     const { queryClient } = context
@@ -54,14 +54,13 @@ export const Route = createFileRoute('/_authed/budget/')({
       ...transactionsQuery(month, deps),
       staleTime: 'static',
     })
-    const last = pastEndPage(data.length, meta)
-    if (last) {
+    stepBack({ data, meta }, (page) => {
       throw redirect({
         to: '/budget',
-        search: { ...deps, page: last },
+        search: { ...deps, page },
         replace: true,
       })
-    }
+    })
   },
   pendingMs: 150,
   pendingComponent: BudgetSkeleton,
@@ -140,12 +139,9 @@ function Budget() {
     data: { data: items, meta },
   } = useSuspenseQuery(transactionsQuery(month, search))
 
-  // After a refetch empties the last page, step back.
-  const last = pastEndPage(items.length, meta)
-  useEffect(() => {
-    if (last)
-      void navigate({ search: { ...search, page: last }, replace: true })
-  }, [last, navigate, search])
+  useStepBack({ data: items, meta }, (page) =>
+    navigate({ search: { ...search, page }, replace: true }),
+  )
 
   return (
     <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">

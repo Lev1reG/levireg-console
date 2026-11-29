@@ -14,12 +14,12 @@ import {
 } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
-  BUDGET_DEFAULT_SEARCH,
   currentMonth,
   formatRupiah,
   monthLabel,
   summaryQuery,
 } from '#/lib/budget'
+import { PAGING_DEFAULTS } from '#/lib/paging'
 
 export function BudgetCard() {
   const month = currentMonth()
@@ -106,7 +106,7 @@ export function BudgetCard() {
         </Button>
         <Link
           to="/budget"
-          search={BUDGET_DEFAULT_SEARCH}
+          search={PAGING_DEFAULTS}
           className={buttonVariants({
             variant: 'outline',
             className: 'h-11 md:h-8',

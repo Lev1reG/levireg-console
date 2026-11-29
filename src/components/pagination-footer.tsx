@@ -15,7 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '#/components/ui/select'
-import { PER_PAGE_OPTIONS } from '#/lib/users'
+import { PER_PAGE_OPTIONS } from '#/lib/paging'
 
 type Props = {
   page: number
