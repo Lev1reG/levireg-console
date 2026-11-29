@@ -220,7 +220,7 @@ export interface paths {
         };
         /**
          * Monthly summary
-         * @description Own Income and Expense totals for `month`, by Transaction date. Each list holds only Categories with a Transaction that month, largest total first. An empty month returns zeros and empty lists.
+         * @description Own Income and Expense totals for `month`, by Transaction date. Each list holds only Categories with a Transaction that month, largest total first. `daily` holds one Daily total per day with a Transaction, newest day first. An empty month returns zeros and empty lists.
          */
         get: operations["monthlySummary"];
         put?: never;
@@ -239,8 +239,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List a month's Transactions
-         * @description Own Transactions dated within `month`, newest first (Transaction date, then creation time, then id). `data` is `[]` when there are none or the page is past the end.
+         * List a month's or a day's Transactions
+         * @description Own Transactions dated within `month`, or on `date`; send exactly one of the two. Newest first (Transaction date, then creation time, then id). `data` is `[]` when there are none or the page is past the end.
          */
         get: operations["listTransactions"];
         put?: never;
@@ -375,6 +375,19 @@ export interface components {
             net: number;
             income: components["schemas"]["SummaryLine"][];
             expense: components["schemas"]["SummaryLine"][];
+            /** @description One Daily total per day with a Transaction, newest first. */
+            daily: components["schemas"]["DailyTotal"][];
+        };
+        DailyTotal: {
+            /**
+             * Format: date
+             * @example 2026-11-30
+             */
+            date: string;
+            total_income: number;
+            total_expense: number;
+            /** @description Income minus Expense; negative when Expense is larger. */
+            net: number;
         };
         SummaryLine: {
             category: {
@@ -1034,8 +1047,11 @@ export interface operations {
     };
     listTransactions: {
         parameters: {
-            query: {
-                month: string;
+            query?: {
+                /** @description Required unless `date` is sent. */
+                month?: string;
+                /** @description A single Transaction date. Mutually exclusive with `month`. */
+                date?: string;
                 /** @description Narrows the list and `meta.total` to one Category. */
                 category_id?: string;
                 page?: number;

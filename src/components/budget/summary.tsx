@@ -123,6 +123,22 @@ export function SummarySkeleton() {
   )
 }
 
+export function SummaryTotals({ data }: { data: MonthlySummary }) {
+  return (
+    <div className="grid gap-4 md:grid-cols-3">
+      <StatCard title="Income" hint={count(data.income)}>
+        {formatRupiah(data.total_income)}
+      </StatCard>
+      <StatCard title="Expenses" hint={count(data.expense)}>
+        {formatRupiah(data.total_expense)}
+      </StatCard>
+      <StatCard title="Net" hint="Income minus expenses">
+        <Amount value={data.net} />
+      </StatCard>
+    </div>
+  )
+}
+
 export function Summary({ month }: { month: string }) {
   const { data, isError, refetch } = useQuery(summaryQuery(month))
   if (isError && !data) {
@@ -139,17 +155,7 @@ export function Summary({ month }: { month: string }) {
 
   return (
     <>
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard title="Income" hint={count(data.income)}>
-          {formatRupiah(data.total_income)}
-        </StatCard>
-        <StatCard title="Expenses" hint={count(data.expense)}>
-          {formatRupiah(data.total_expense)}
-        </StatCard>
-        <StatCard title="Net" hint="Income minus expenses">
-          <Amount value={data.net} />
-        </StatCard>
-      </div>
+      <SummaryTotals data={data} />
       <div className="grid gap-4 md:grid-cols-2">
         <Breakdown
           title="Income by category"

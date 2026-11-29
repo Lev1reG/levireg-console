@@ -55,16 +55,19 @@ const schema = z.object({
 const FIELDS = ['category_id', 'amount', 'date', 'note'] as const
 
 // `transaction` set = edit, unset = add. `month` (YYYY-MM) is the month being
-// viewed; saving outside it names the saved month in the toast.
+// viewed; saving outside it names the saved month in the toast. `defaultDate`
+// (YYYY-MM-DD) prefills adds only; it defaults to today.
 export function TransactionDialog({
   open,
   transaction,
   month,
+  defaultDate,
   onOpenChange,
 }: {
   open: boolean
   transaction?: Transaction
   month?: string
+  defaultDate?: string
   onOpenChange: (open: boolean) => void
 }) {
   return (
@@ -75,7 +78,12 @@ export function TransactionDialog({
       description="The category decides whether this is income or expense."
     >
       {(props) => (
-        <TransactionForm transaction={transaction} month={month} {...props} />
+        <TransactionForm
+          transaction={transaction}
+          month={month}
+          defaultDate={defaultDate}
+          {...props}
+        />
       )}
     </FormDialog>
   )
@@ -84,11 +92,13 @@ export function TransactionDialog({
 function TransactionForm({
   transaction,
   month,
+  defaultDate,
   onDone,
   onBusyChange,
 }: {
   transaction?: Transaction
   month?: string
+  defaultDate?: string
   onDone: () => void
   onBusyChange: (busy: boolean) => void
 }) {
@@ -137,7 +147,7 @@ function TransactionForm({
     defaultValues: {
       category_id: transaction?.category.id ?? '',
       amount: transaction ? String(transaction.amount) : '',
-      date: transaction?.date ?? todayJakarta(),
+      date: transaction?.date ?? defaultDate ?? todayJakarta(),
       note: transaction?.note ?? '',
     },
     validators: { onSubmit: schema },

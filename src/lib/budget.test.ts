@@ -4,11 +4,13 @@ import {
   cleanAmount,
   savedToast,
   currentMonth,
+  formatCompactRupiah,
   formatRupiah,
   formatSignedRupiah,
   formatTxDate,
   monthLabel,
   selectedMonth,
+  summarySearch,
   todayJakarta,
   yearOptions,
 } from './budget'
@@ -110,5 +112,47 @@ describe('savedToast', () => {
       'Transaction updated',
     )
     expect(savedToast('added', '2026-10-05')).toBe('Transaction added')
+  })
+})
+
+describe('formatCompactRupiah', () => {
+  it.each([
+    [0, '0'],
+    [850, '850'],
+    [94_000, '94k'],
+    [15_500_000, '15.5M'],
+    [12_000_000, '12M'],
+    [2_300_000_000, '2.3B'],
+    [999_950, '1M'],
+    [-94_000, '−94k'],
+  ])('%i -> %s', (n, out) => expect(formatCompactRupiah(n)).toBe(out))
+
+  it('signs positives only on request', () => {
+    expect(formatCompactRupiah(15_500_000, true)).toBe('+15.5M')
+    expect(formatCompactRupiah(0, true)).toBe('0')
+  })
+})
+
+describe('summarySearch', () => {
+  const now = new Date('2026-11-15T05:00:00Z')
+
+  it('keeps a valid day inside month', () => {
+    expect(summarySearch({ month: '2026-10', day: '2026-10-05' }, now)).toEqual(
+      { month: '2026-10', day: '2026-10-05' },
+    )
+  })
+
+  it('drops bad or out-of-month days', () => {
+    for (const day of ['x', '2026-02-31', '2026-09-05'])
+      expect(summarySearch({ month: '2026-10', day }, now).day).toBeUndefined()
+  })
+
+  it('drops a bad month', () => {
+    expect(summarySearch({ month: '2026-13' }, now).month).toBeUndefined()
+  })
+
+  it('checks day against the current month when month is absent', () => {
+    expect(summarySearch({ day: '2026-11-03' }, now).day).toBe('2026-11-03')
+    expect(summarySearch({ day: '2026-10-03' }, now).day).toBeUndefined()
   })
 })

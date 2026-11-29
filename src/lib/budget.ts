@@ -88,6 +88,48 @@ export const formatRupiah = (n: number) => `${n < 0 ? '-' : ''}Rp ${grouped(n)}`
 export const formatSignedRupiah = (n: number) =>
   n === 0 ? formatRupiah(0) : `${n > 0 ? '+' : '−'} Rp ${grouped(n)}`
 
+// "+15.5M", "−94k", "12M", "850"; positives get "+" only when `signed`.
+export function formatCompactRupiah(n: number, signed = false) {
+  const sign = n < 0 ? '−' : signed && n > 0 ? '+' : ''
+  const abs = Math.abs(n)
+  const units = [
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'k'],
+  ] as const
+  for (const [i, [size, suffix]] of units.entries()) {
+    if (abs < size) continue
+    const v = Math.round((abs / size) * 10) / 10
+    // 999.95k rounds up to 1000k: show it as 1M instead.
+    if (v >= 1000 && i > 0) return `${sign}1${units[i - 1][1]}`
+    return `${sign}${v}${suffix}`
+  }
+  return `${sign}${abs}`
+}
+
+const real = (day: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(day) &&
+  new Date(`${day}T00:00:00Z`).toISOString().slice(0, 10) === day
+
+const summarySearchShape = z.object({
+  month: z.string().regex(MONTH_RE).optional().catch(undefined),
+  day: z.string().optional().catch(undefined),
+})
+
+export type SummarySearch = { month?: string; day?: string }
+
+// Bad `month` or `day` become undefined, never an error page. A `day` outside
+// the effective month is dropped. `now` is injectable for tests.
+export function summarySearch(raw: unknown, now?: Date): SummarySearch {
+  const { month, day } = summarySearchShape.parse(raw)
+  const keep = day && real(day) && day.startsWith(selectedMonth(month, now))
+  return { month, day: keep ? day : undefined }
+}
+
+// The Day shown: the URL's, else today when viewing the current month.
+export const selectedDay = (month: string, day: string | undefined) =>
+  day ?? (month === currentMonth() ? todayJakarta() : undefined)
+
 export const summaryQuery = (month: string) =>
   queryOptions({
     queryKey: [...BUDGET_KEY, 'summary', month],
@@ -108,6 +150,19 @@ export const transactionsQuery = (
     queryFn: () =>
       apiPage('get', '/api/v1/budget/transactions', {
         query: { month, category_id: category, page, per_page },
+      }),
+  })
+
+export const DAY_LIMIT = 100
+
+// One Transaction date. shortcut: first 100 only, no paging UI; the panel
+// links to /budget when meta.total exceeds it.
+export const dayQuery = (date: string) =>
+  queryOptions({
+    queryKey: [...BUDGET_KEY, 'transactions', 'day', date],
+    queryFn: () =>
+      apiPage('get', '/api/v1/budget/transactions', {
+        query: { date, per_page: DAY_LIMIT },
       }),
   })
 
