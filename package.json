@@ -14,7 +14,8 @@
     "format": "prettier --write . && eslint --fix",
     "check": "prettier --check .",
     "generate-api": "openapi-typescript ../levireg-core/api/openapi.yaml -o src/lib/api.gen.ts",
-    "check-api": "openapi-typescript ../levireg-core/api/openapi.yaml -o src/lib/api.gen.ts --check"
+    "check-api": "openapi-typescript ../levireg-core/api/openapi.yaml -o src/lib/api.gen.ts --check",
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -53,7 +54,8 @@
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.8.1",
     "typescript": "^6.0.2",
-    "vite": "^8.0.0"
+    "vite": "^8.0.0",
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

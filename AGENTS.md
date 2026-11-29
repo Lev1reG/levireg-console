@@ -34,7 +34,7 @@ Package manager is pnpm.
 - `pnpm dev` proxies `/api` to levireg-core on `http://localhost:8021`; production builds set `VITE_API_URL` (the API origin)
 - Type check: `pnpm exec tsc --noEmit`
 
-No test runner is set up yet.
+- `pnpm test` — Vitest (`vitest run`), pure modules only (e.g. `src/lib/budget.test.ts`); no route or component tests
 
 ## Architecture
 

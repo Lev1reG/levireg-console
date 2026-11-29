@@ -1,4 +1,5 @@
-import { useLinkProps, useNavigate } from '@tanstack/react-router'
+import { useLinkProps } from '@tanstack/react-router'
+import type { UseLinkPropsOptions } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import {
   Pagination,
@@ -15,9 +16,15 @@ import {
   SelectValue,
 } from '#/components/ui/select'
 import { PER_PAGE_OPTIONS } from '#/lib/users'
-import type { UsersSearch } from '#/lib/users'
 
-type Props = { search: UsersSearch; total: number }
+type Props = {
+  page: number
+  perPage: number
+  total: number
+  // Link target for a page, so each route keeps its own typed search.
+  link: (page: number) => UseLinkPropsOptions
+  onChange: (patch: { page?: number; per_page?: number }) => void
+}
 
 // First, last and the neighbours of the current page; gaps become ellipses.
 function pageWindow(page: number, last: number) {
@@ -32,40 +39,43 @@ function pageWindow(page: number, last: number) {
 }
 
 function PageLink({
-  page,
-  search,
+  options,
   ...props
-}: { page: number; search: UsersSearch } & Omit<
+}: { options: UseLinkPropsOptions } & Omit<
   React.ComponentProps<typeof PaginationLink>,
   'href'
 >) {
-  const linkProps = useLinkProps({ to: '/users', search: { ...search, page } })
+  const linkProps = useLinkProps(options)
   return <PaginationLink {...linkProps} {...props} />
 }
 
-function range(search: UsersSearch, total: number) {
-  const from = (search.page - 1) * search.per_page + 1
-  return `Showing ${from}–${Math.min(search.page * search.per_page, total)} of ${total}`
+function range(page: number, perPage: number, total: number) {
+  const from = (page - 1) * perPage + 1
+  return `Showing ${from}–${Math.min(page * perPage, total)} of ${total}`
 }
 
-export function UsersFooter({ search, total }: Props) {
-  const navigate = useNavigate({ from: '/users' })
-  const last = Math.max(1, Math.ceil(total / search.per_page))
-  const { page } = search
-  const go = (p: number) => ({ ...search, page: p })
+export function PaginationFooter({
+  page,
+  perPage,
+  total,
+  link,
+  onChange,
+}: Props) {
+  const last = Math.max(1, Math.ceil(total / perPage))
 
   return (
     <>
       {/* Desktop */}
       <div className="hidden items-center justify-between gap-4 md:flex">
-        <p className="text-sm text-muted-foreground">{range(search, total)}</p>
+        <p className="text-sm text-muted-foreground">
+          {range(page, perPage, total)}
+        </p>
         <Pagination className="mx-0 w-auto">
           <PaginationContent>
             {page > 1 && (
               <PaginationItem>
                 <PageLink
-                  page={page - 1}
-                  search={search}
+                  options={link(page - 1)}
                   size="default"
                   aria-label="Go to previous page"
                 >
@@ -78,7 +88,7 @@ export function UsersFooter({ search, total }: Props) {
                 {p === 'gap' ? (
                   <PaginationEllipsis />
                 ) : (
-                  <PageLink page={p} search={search} isActive={p === page}>
+                  <PageLink options={link(p)} isActive={p === page}>
                     {p}
                   </PageLink>
                 )}
@@ -87,8 +97,7 @@ export function UsersFooter({ search, total }: Props) {
             {page < last && (
               <PaginationItem>
                 <PageLink
-                  page={page + 1}
-                  search={search}
+                  options={link(page + 1)}
                   size="default"
                   aria-label="Go to next page"
                 >
@@ -101,12 +110,8 @@ export function UsersFooter({ search, total }: Props) {
         <div className="flex items-center gap-2 text-sm">
           <span className="text-muted-foreground">Rows per page</span>
           <Select
-            value={String(search.per_page)}
-            onValueChange={(v) =>
-              void navigate({
-                search: { ...search, per_page: Number(v), page: 1 },
-              })
-            }
+            value={String(perPage)}
+            onValueChange={(v) => onChange({ per_page: Number(v), page: 1 })}
           >
             <SelectTrigger aria-label="Rows per page" className="w-20">
               <SelectValue />
@@ -124,13 +129,15 @@ export function UsersFooter({ search, total }: Props) {
 
       {/* Mobile */}
       <div className="flex flex-col gap-3 md:hidden">
-        <p className="text-sm text-muted-foreground">{range(search, total)}</p>
+        <p className="text-sm text-muted-foreground">
+          {range(page, perPage, total)}
+        </p>
         <div className="flex items-center justify-between gap-2">
           <Button
             variant="outline"
             className="h-11 min-w-24"
             disabled={page <= 1}
-            onClick={() => void navigate({ search: go(page - 1) })}
+            onClick={() => onChange({ page: page - 1 })}
           >
             Previous
           </Button>
@@ -141,7 +148,7 @@ export function UsersFooter({ search, total }: Props) {
             variant="outline"
             className="h-11 min-w-24"
             disabled={page >= last}
-            onClick={() => void navigate({ search: go(page + 1) })}
+            onClick={() => onChange({ page: page + 1 })}
           >
             Next
           </Button>

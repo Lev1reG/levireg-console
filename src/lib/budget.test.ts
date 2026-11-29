@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import {
+  budgetSearchSchema,
+  currentMonth,
+  formatRupiah,
+  formatSignedRupiah,
+  formatTxDate,
+  monthLabel,
+  selectedMonth,
+  todayJakarta,
+  yearOptions,
+} from './budget'
+
+const parse = (search: unknown) => budgetSearchSchema.parse(search)
+
+describe('budgetSearchSchema', () => {
+  it('accepts valid values', () => {
+    const category = '0b2c1f4e-5a6d-4c3b-8e7f-1a2b3c4d5e6f'
+    expect(
+      parse({ month: '2026-10', category, page: 3, per_page: 50 }),
+    ).toEqual({ month: '2026-10', category, page: 3, per_page: 50 })
+  })
+
+  it('falls back to defaults on bad values', () => {
+    expect(
+      parse({ month: '2026-13', category: 'x', page: 0, per_page: 7 }),
+    ).toEqual({ month: undefined, category: undefined, page: 1, per_page: 20 })
+    expect(parse({ month: 'abc', page: 'two' })).toMatchObject({
+      month: undefined,
+      page: 1,
+    })
+  })
+
+  it('leaves an absent month undefined', () => {
+    expect(parse({}).month).toBeUndefined()
+  })
+})
+
+describe('Asia/Jakarta clock', () => {
+  it('rolls over before UTC does', () => {
+    const now = new Date('2026-11-30T18:00:00Z')
+    expect(todayJakarta(now)).toBe('2026-12-01')
+    expect(currentMonth(now)).toBe('2026-12')
+  })
+
+  it('stays on the same day just before the Jakarta boundary', () => {
+    const now = new Date('2026-11-30T16:59:59Z')
+    expect(todayJakarta(now)).toBe('2026-11-30')
+    expect(currentMonth(now)).toBe('2026-11')
+  })
+
+  it('uses the current month only when none is selected', () => {
+    const now = new Date('2026-11-15T00:00:00Z')
+    expect(selectedMonth(undefined, now)).toBe('2026-11')
+    expect(selectedMonth('2026-02', now)).toBe('2026-02')
+  })
+})
+
+describe('yearOptions', () => {
+  it('covers current year -5 to +1', () => {
+    expect(yearOptions(2026, 2026)).toEqual([
+      2021, 2022, 2023, 2024, 2025, 2026, 2027,
+    ])
+  })
+
+  it('adds a selected year outside the range, in order', () => {
+    expect(yearOptions(2015, 2026)[0]).toBe(2015)
+    expect(yearOptions(2040, 2026).at(-1)).toBe(2040)
+    expect(yearOptions(2015, 2026)).toHaveLength(8)
+  })
+})
+
+describe('formatting', () => {
+  it('formats rupiah', () => {
+    expect(formatRupiah(0)).toBe('Rp 0')
+    expect(formatRupiah(1)).toBe('Rp 1')
+    expect(formatRupiah(1000)).toBe('Rp 1.000')
+    expect(formatRupiah(999_999_999_999)).toBe('Rp 999.999.999.999')
+    expect(formatRupiah(-3_500_000)).toBe('-Rp 3.500.000')
+  })
+
+  it('signs amounts', () => {
+    expect(formatSignedRupiah(3_500_000)).toBe('+ Rp 3.500.000')
+    expect(formatSignedRupiah(-1000)).toBe('− Rp 1.000')
+    expect(formatSignedRupiah(0)).toBe('Rp 0')
+  })
+
+  it('formats months and dates', () => {
+    expect(monthLabel('2026-10')).toBe('October 2026')
+    expect(formatTxDate('2026-11-28')).toBe('Nov 28, 2026')
+  })
+})

@@ -16,7 +16,7 @@ import { ModerationDialog } from '#/components/users/moderation-dialog'
 import type { Target } from '#/components/users/moderation-dialog'
 import { useModeration } from '#/components/users/use-moderation'
 import { UsersCards, UsersCardsSkeleton } from '#/components/users/users-cards'
-import { UsersFooter } from '#/components/users/users-footer'
+import { PaginationFooter } from '#/components/pagination-footer'
 import { UsersTable, UsersTableSkeleton } from '#/components/users/users-table'
 import { ForbiddenError } from '#/lib/api'
 import { meQuery } from '#/lib/auth'
@@ -197,7 +197,15 @@ function Users() {
           <div className="md:hidden">
             <UsersCards users={users} busy={busy} onAction={onAction} />
           </div>
-          <UsersFooter search={search} total={meta.total} />
+          <PaginationFooter
+            page={search.page}
+            perPage={search.per_page}
+            total={meta.total}
+            link={(page) => ({ to: '/users', search: { ...search, page } })}
+            onChange={(patch) =>
+              void navigate({ search: { ...search, ...patch } })
+            }
+          />
         </>
       )}
       <CreateUserDialog open={creating} onOpenChange={setCreating} />

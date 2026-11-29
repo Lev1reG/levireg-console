@@ -7,14 +7,18 @@ export type Status = 'all' | 'pending' | 'approved'
 
 export const DEFAULT_SEARCH = { status: 'all', page: 1, per_page: 20 } as const
 
-// Bad values fall back to defaults; /users never shows an error page for them.
-export const usersSearchSchema = z.object({
-  status: z.enum(['all', 'pending', 'approved']).catch('all'),
+export const pagingShape = {
   page: z.number().int().min(1).catch(1),
   per_page: z
     .number()
     .refine((n) => (PER_PAGE_OPTIONS as readonly number[]).includes(n))
     .catch(20),
+}
+
+// Bad values fall back to defaults; /users never shows an error page for them.
+export const usersSearchSchema = z.object({
+  status: z.enum(['all', 'pending', 'approved']).catch('all'),
+  ...pagingShape,
 })
 
 export type UsersSearch = z.infer<typeof usersSearchSchema>
