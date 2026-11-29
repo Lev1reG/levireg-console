@@ -78,7 +78,7 @@ export const monthLabel = (ym: string) =>
 export const formatTxDate = (date: string) =>
   txDate.format(utcDate(date.slice(0, 7), +date.slice(8, 10)))
 
-const grouped = (n: number) =>
+export const grouped = (n: number) =>
   Math.abs(n)
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')

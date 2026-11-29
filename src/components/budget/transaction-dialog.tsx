@@ -44,6 +44,7 @@ import {
   NOTE_MAX,
   categoriesQuery,
   cleanAmount,
+  grouped,
   savedToast,
   todayJakarta,
 } from '#/lib/budget'
@@ -280,7 +281,7 @@ function TransactionForm({
                     autoComplete="off"
                     placeholder="0"
                     className="h-11 md:h-8"
-                    value={field.state.value}
+                    value={field.state.value && grouped(+field.state.value)}
                     onBlur={field.handleBlur}
                     onChange={(e) =>
                       field.handleChange(cleanAmount(e.target.value))
