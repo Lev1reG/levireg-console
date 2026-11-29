@@ -1,9 +1,6 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
-import axios from 'axios'
 import { Eye, EyeOff } from 'lucide-react'
-import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
 import {
@@ -23,7 +20,9 @@ import {
 } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
-import { api, apiEnvelope } from '#/lib/api'
+import { useWrite } from '#/hooks/use-write'
+import { api } from '#/lib/api'
+import { USERS_KEY } from '#/lib/users'
 
 const MSG = {
   username:
@@ -51,7 +50,6 @@ const schema = z
   })
 
 type Values = z.infer<typeof schema>
-type FieldName = keyof Values
 
 const TEXT_FIELDS = [
   {
@@ -74,8 +72,6 @@ const TEXT_FIELDS = [
   },
 ] as const
 
-const USERS_KEY = ['users']
-
 function focusFirstInvalid() {
   // Wait for React to paint aria-invalid after the error map update.
   requestAnimationFrame(() =>
@@ -94,19 +90,51 @@ function CreateUserForm({
   onDone: () => void
   onBusyChange: (busy: boolean) => void
 }) {
-  const queryClient = useQueryClient()
   const [showPassword, setShowPassword] = useState(false)
-  const [formError, setFormError] = useState<string>()
 
-  const create = useMutation({
-    mutationFn: (body: {
+  const { run } = useWrite(
+    (body: {
       username: string
       email: string
       name: string
       password: string
       role: Values['role']
     }) => api('post', '/api/v1/users', { body }),
-  })
+    {
+      success: (body) => `@${body.username} created and approved`,
+      refresh: USERS_KEY,
+      onDone,
+      onFieldErrors: (errors) => {
+        form.setErrorMap({
+          onSubmit: {
+            form: undefined,
+            fields: Object.fromEntries(
+              Object.entries(errors).map(([k, message]) => [k, { message }]),
+            ),
+          },
+        })
+        focusFirstInvalid()
+      },
+      validation: {
+        fields: Object.keys(MSG),
+        message: (field) => MSG[field as keyof typeof MSG],
+      },
+      codes: {
+        username_taken: {
+          kind: 'field',
+          field: 'username',
+          message: 'Username is already taken.',
+        },
+        email_taken: {
+          kind: 'field',
+          field: 'email',
+          message: 'Email is already taken.',
+        },
+      },
+      retry: () => void form.handleSubmit(),
+    },
+    onBusyChange,
+  )
 
   const form = useForm({
     defaultValues: {
@@ -119,68 +147,14 @@ function CreateUserForm({
     },
     validators: { onSubmit: schema },
     onSubmitInvalid: focusFirstInvalid,
-    onSubmit: async ({ value, formApi }) => {
-      setFormError(undefined)
-      onBusyChange(true)
-      const body = {
+    onSubmit: async ({ value }) => {
+      await run({
         username: value.username.trim(),
         email: value.email.trim(),
         name: value.name.trim(),
         password: value.password,
         role: value.role,
-      }
-      const fieldError = (name: FieldName, message: string) => {
-        formApi.setErrorMap({
-          onSubmit: { form: undefined, fields: { [name]: { message } } },
-        })
-        focusFirstInvalid()
-      }
-      try {
-        await create.mutateAsync(body)
-        toast.success(`@${body.username} created and approved`)
-        void queryClient.invalidateQueries({ queryKey: USERS_KEY })
-        onDone()
-      } catch (e) {
-        const env = apiEnvelope(e)
-        if (env?.code === 'username_taken')
-          return fieldError('username', 'Username is already taken.')
-        if (env?.code === 'email_taken')
-          return fieldError('email', 'Email is already taken.')
-        if (env?.code === 'validation_failed') {
-          const known = Object.entries(env.errors ?? {}).filter(
-            ([k]) => k in MSG,
-          )
-          if (known.length > 0) {
-            formApi.setErrorMap({
-              onSubmit: {
-                form: undefined,
-                fields: Object.fromEntries(
-                  known.map(([k]) => [
-                    k,
-                    { message: MSG[k as keyof typeof MSG] },
-                  ]),
-                ),
-              },
-            })
-            focusFirstInvalid()
-          }
-          if (
-            known.length < Object.keys(env.errors ?? {}).length ||
-            known.length === 0
-          )
-            setFormError('Something went wrong on the server. Try again.')
-          return
-        }
-        // 403/401 are handled globally; the dialog unmounts with the page.
-        if (env?.code === 'forbidden' || env?.code === 'unauthorized') return
-        setFormError(
-          axios.isAxiosError(e) && !e.response
-            ? "Couldn't reach the server. Try again."
-            : 'Something went wrong on the server. Try again.',
-        )
-      } finally {
-        onBusyChange(false)
-      }
+      })
     },
   })
 
@@ -315,22 +289,19 @@ function CreateUserForm({
 
         <form.Subscribe selector={(s) => s.isSubmitting}>
           {(isSubmitting) => (
-            <div className="flex flex-col gap-2">
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isSubmitting}
-                  onClick={onDone}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? 'Creating…' : 'Create User'}
-                </Button>
-              </DialogFooter>
-              {formError && <FieldError errors={[{ message: formError }]} />}
-            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={onDone}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Creating…' : 'Create User'}
+              </Button>
+            </DialogFooter>
           )}
         </form.Subscribe>
       </FieldGroup>

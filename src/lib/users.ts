@@ -2,6 +2,9 @@ import { queryOptions } from '@tanstack/react-query'
 import { z } from 'zod'
 import { apiPage } from './api'
 
+// Every users query key starts with this, so one invalidation refreshes them all.
+export const USERS_KEY = ['users']
+
 export const PER_PAGE_OPTIONS = [10, 20, 50, 100] as const
 export type Status = 'all' | 'pending' | 'approved'
 
