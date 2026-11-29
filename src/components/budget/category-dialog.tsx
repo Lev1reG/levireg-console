@@ -1,30 +1,16 @@
-import { useState } from 'react'
-import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
-import { Button } from '#/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#/components/ui/dialog'
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '#/components/ui/field'
-import { Input } from '#/components/ui/input'
-import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
+import { FormDialog } from '#/components/form-dialog'
+import { setFieldErrors, useAppForm } from '#/components/form'
 import { useWrite } from '#/hooks/use-write'
 import { api } from '#/lib/api'
 import { BUDGET_KEY } from '#/lib/budget'
 import type { Category, Direction } from '#/lib/budget'
 
 const MAX = 50
+const DIRECTIONS = [
+  { value: 'income', label: 'Income' },
+  { value: 'expense', label: 'Expense' },
+]
 const schema = z.object({
   name: z
     .string()
@@ -44,30 +30,15 @@ export function CategoryDialog({
   category?: Category
   onOpenChange: (open: boolean) => void
 }) {
-  const [busy, setBusy] = useState(false)
   return (
-    <Dialog
+    <FormDialog
       open={open}
-      onOpenChange={(next) => {
-        if (!busy) onOpenChange(next)
-      }}
+      onOpenChange={onOpenChange}
+      title={category ? 'Edit Category' : 'Add Category'}
+      description="Names are unique per direction, ignoring letter case."
     >
-      <DialogContent className="sm:max-w-[420px]" showCloseButton={!busy}>
-        <DialogHeader>
-          <DialogTitle>
-            {category ? 'Edit Category' : 'Add Category'}
-          </DialogTitle>
-          <DialogDescription>
-            Names are unique per direction, ignoring letter case.
-          </DialogDescription>
-        </DialogHeader>
-        <CategoryForm
-          category={category}
-          onDone={() => onOpenChange(false)}
-          onBusyChange={setBusy}
-        />
-      </DialogContent>
-    </Dialog>
+      {(props) => <CategoryForm category={category} {...props} />}
+    </FormDialog>
   )
 }
 
@@ -99,15 +70,7 @@ function CategoryForm({
       success: () => (category ? 'Category updated' : 'Category added'),
       refresh: BUDGET_KEY,
       onDone,
-      onFieldErrors: (errors) =>
-        form.setErrorMap({
-          onSubmit: {
-            form: undefined,
-            fields: Object.fromEntries(
-              Object.entries(errors).map(([k, message]) => [k, { message }]),
-            ),
-          },
-        }),
+      onFieldErrors: (errors) => setFieldErrors(form, errors),
       codes: {
         category_name_taken: {
           kind: 'field',
@@ -129,7 +92,7 @@ function CategoryForm({
     onBusyChange,
   )
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: {
       name: category?.name ?? '',
       direction: category?.direction ?? 'expense',
@@ -141,82 +104,24 @@ function CategoryForm({
   })
 
   return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault()
-        void form.handleSubmit()
-      }}
-    >
-      <FieldGroup>
-        <form.Field name="name">
-          {(field) => {
-            const invalid =
-              field.state.meta.isTouched && !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel htmlFor="cat-name">Name</FieldLabel>
-                <Input
-                  id="cat-name"
-                  autoComplete="off"
-                  placeholder="Groceries"
-                  value={field.state.value}
-                  onBlur={field.handleBlur}
-                  onChange={(e) => field.handleChange(e.target.value)}
-                  aria-invalid={invalid}
-                />
-                {invalid ? (
-                  <FieldError errors={field.state.meta.errors} />
-                ) : null}
-                <FieldDescription className="text-right tabular-nums">
-                  {field.state.value.trim().length}/{MAX}
-                </FieldDescription>
-              </Field>
-            )
-          }}
-        </form.Field>
-
-        <form.Field name="direction">
-          {(field) => {
-            const invalid = !field.state.meta.isValid
-            return (
-              <Field data-invalid={invalid}>
-                <FieldLabel id="cat-direction-label">Direction</FieldLabel>
-                <ToggleGroup
-                  variant="outline"
-                  aria-labelledby="cat-direction-label"
-                  value={[field.state.value]}
-                  onValueChange={(v) =>
-                    v[0] && field.handleChange(v[0] as Direction)
-                  }
-                >
-                  <ToggleGroupItem value="income">Income</ToggleGroupItem>
-                  <ToggleGroupItem value="expense">Expense</ToggleGroupItem>
-                </ToggleGroup>
-                {invalid && <FieldError errors={field.state.meta.errors} />}
-              </Field>
-            )
-          }}
-        </form.Field>
-
-        <form.Subscribe selector={(s) => s.isSubmitting}>
-          {(isSubmitting) => (
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={onDone}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Saving…' : category ? 'Save' : 'Add'}
-              </Button>
-            </DialogFooter>
+    <form.AppForm>
+      <form.Form>
+        <form.AppField name="name">
+          {(field) => (
+            <field.TextField label="Name" placeholder="Groceries" max={MAX} />
           )}
-        </form.Subscribe>
-      </FieldGroup>
-    </form>
+        </form.AppField>
+        <form.AppField name="direction">
+          {(field) => (
+            <field.ToggleField label="Direction" options={DIRECTIONS} />
+          )}
+        </form.AppField>
+        <form.SubmitFooter
+          label={category ? 'Save' : 'Add'}
+          pendingLabel="Saving…"
+          onCancel={onDone}
+        />
+      </form.Form>
+    </form.AppForm>
   )
 }
