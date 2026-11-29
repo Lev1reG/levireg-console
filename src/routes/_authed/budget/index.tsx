@@ -149,19 +149,19 @@ function Budget() {
 
   return (
     <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Budget</h1>
         <Button className="h-11 md:h-8" onClick={() => setEditing(true)}>
           <Plus data-icon="inline-start" />
           Add transaction
         </Button>
-        <MonthPicker
-          month={month}
-          onChange={(m) =>
-            void navigate({ search: { ...search, month: m, page: 1 } })
-          }
-        />
       </div>
+      <MonthPicker
+        month={month}
+        onChange={(m) =>
+          void navigate({ search: { ...search, month: m, page: 1 } })
+        }
+      />
 
       <Summary month={month} />
 
