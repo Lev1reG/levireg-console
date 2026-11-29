@@ -20,12 +20,15 @@ export const { fieldContext, formContext, useFieldContext, useFormContext } =
 // server, appears after submit, so a field is invalid exactly when it has one.
 // `children` receives the id to put on the input.
 function FieldShell({
+  id: idProp,
   label,
   group,
   hint,
   footer,
   children,
 }: {
+  // Overrides the generated id, for inputs that need a stable one.
+  id?: string
   label: string
   // A group of controls (e.g. toggles): the label names it instead of an input.
   group?: boolean
@@ -36,7 +39,8 @@ function FieldShell({
   children: (id: string) => ReactNode
 }) {
   const field = useFieldContext<unknown>()
-  const id = useId()
+  const generated = useId()
+  const id = idProp ?? generated
   const invalid = !field.state.meta.isValid
   return (
     <Field data-invalid={invalid}>

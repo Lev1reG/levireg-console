@@ -1,16 +1,11 @@
 import { useEffect, useState } from 'react'
 import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useForm } from '@tanstack/react-form'
 import { z } from 'zod'
 import { Eye, EyeOff, Lock, User } from 'lucide-react'
+import { setFieldErrors, useAppForm } from '#/components/form'
 import { Button } from '#/components/ui/button'
-import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '#/components/ui/field'
+import { FieldError } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { api, apiEnvelope } from '#/lib/api'
 import type { Code } from '#/lib/api'
@@ -72,7 +67,7 @@ function Login() {
       api('post', '/api/v1/auth/login', { body }),
   })
 
-  const form = useForm({
+  const form = useAppForm({
     defaultValues: { username: '', password: '' },
     validators: { onSubmit: schema },
     onSubmit: async ({ value, formApi }) => {
@@ -91,28 +86,14 @@ function Login() {
             }
             const isField = ([k]: [string, string]) =>
               (FIELDS as ReadonlyArray<string>).includes(k)
-            formApi.setErrorMap({
-              onSubmit: {
-                form: undefined,
-                fields: Object.fromEntries(
-                  entries
-                    .filter(isField)
-                    .map(([k, message]) => [k, { message }]),
-                ),
-              },
-            })
+            setFieldErrors(formApi, Object.fromEntries(entries.filter(isField)))
             setErrors(entries.filter((x) => !isField(x)).map(([, m]) => m))
             return
           }
           case 'invalid_credentials':
             // Clear first: the value change would wipe an onSubmit error set before it
             formApi.setFieldValue('password', '')
-            formApi.setErrorMap({
-              onSubmit: {
-                form: undefined,
-                fields: { password: { message: COPY.invalid_credentials } },
-              },
-            })
+            setFieldErrors(formApi, { password: COPY.invalid_credentials })
             return
           case 'user_pending':
             setErrors([COPY.user_pending])
@@ -161,71 +142,73 @@ function Login() {
           <p className="mb-7 text-sm text-muted-foreground">
             Enter your credentials to access the console.
           </p>
-          <form
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault()
-              setErrors([])
-              void form.handleSubmit()
-            }}
-          >
-            <FieldGroup>
+          <form.AppForm>
+            <form.Form
+              onSubmit={(e) => {
+                e.preventDefault()
+                setErrors([])
+                void form.handleSubmit()
+              }}
+            >
               {FIELDS.map((name) => (
-                <form.Field key={name} name={name}>
+                <form.AppField key={name} name={name}>
                   {(field) => {
-                    const isInvalid =
-                      field.state.meta.isTouched && !field.state.meta.isValid
                     const isPassword = name === 'password'
                     const Icon = isPassword ? Lock : User
                     return (
-                      <Field data-invalid={isInvalid}>
-                        <FieldLabel htmlFor={field.name}>
-                          {isPassword ? 'Password' : 'Username'}
-                        </FieldLabel>
-                        <div className="group relative">
-                          <Icon
-                            aria-hidden
-                            className="pointer-events-none absolute top-3 left-3.5 z-10 size-4 text-muted-foreground group-focus-within:text-emerald-600 group-has-aria-invalid:text-destructive group-has-aria-invalid:group-focus-within:text-destructive"
-                          />
-                          <Input
-                            id={field.name}
-                            name={field.name}
-                            type={
-                              isPassword && !showPassword ? 'password' : 'text'
-                            }
-                            autoComplete={
-                              isPassword ? 'current-password' : 'username'
-                            }
-                            placeholder={
-                              isPassword ? 'Enter password' : 'Enter username'
-                            }
-                            value={field.state.value}
-                            onBlur={field.handleBlur}
-                            onChange={(e) => field.handleChange(e.target.value)}
-                            aria-invalid={isInvalid}
-                            className={`h-11 rounded-full bg-muted pl-9.5 focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 md:h-10 ${isPassword ? 'pr-11' : 'pr-4'}`}
-                          />
-                          {isPassword && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="absolute top-0 right-0 size-11 rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground md:size-10"
-                              aria-label={
-                                showPassword ? 'Hide password' : 'Show password'
+                      <field.FieldShell
+                        id={field.name}
+                        label={isPassword ? 'Password' : 'Username'}
+                      >
+                        {(id) => (
+                          <div className="group relative">
+                            <Icon
+                              aria-hidden
+                              className="pointer-events-none absolute top-3 left-3.5 z-10 size-4 text-muted-foreground group-focus-within:text-emerald-600 group-has-aria-invalid:text-destructive group-has-aria-invalid:group-focus-within:text-destructive"
+                            />
+                            <Input
+                              id={id}
+                              name={field.name}
+                              type={
+                                isPassword && !showPassword
+                                  ? 'password'
+                                  : 'text'
                               }
-                              onClick={() => setShowPassword((v) => !v)}
-                            >
-                              {showPassword ? <EyeOff /> : <Eye />}
-                            </Button>
-                          )}
-                        </div>
-                        {isInvalid && (
-                          <FieldError errors={field.state.meta.errors} />
+                              autoComplete={
+                                isPassword ? 'current-password' : 'username'
+                              }
+                              placeholder={
+                                isPassword ? 'Enter password' : 'Enter username'
+                              }
+                              value={field.state.value}
+                              onBlur={field.handleBlur}
+                              onChange={(e) =>
+                                field.handleChange(e.target.value)
+                              }
+                              aria-invalid={!field.state.meta.isValid}
+                              className={`h-11 rounded-full bg-muted pl-9.5 focus-visible:border-emerald-600 focus-visible:ring-emerald-600/20 md:h-10 ${isPassword ? 'pr-11' : 'pr-4'}`}
+                            />
+                            {isPassword && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                className="absolute top-0 right-0 size-11 rounded-full text-muted-foreground hover:bg-transparent hover:text-foreground md:size-10"
+                                aria-label={
+                                  showPassword
+                                    ? 'Hide password'
+                                    : 'Show password'
+                                }
+                                onClick={() => setShowPassword((v) => !v)}
+                              >
+                                {showPassword ? <EyeOff /> : <Eye />}
+                              </Button>
+                            )}
+                          </div>
                         )}
-                      </Field>
+                      </field.FieldShell>
                     )
                   }}
-                </form.Field>
+                </form.AppField>
               ))}
               <div className="flex flex-col gap-2">
                 <form.Subscribe selector={(s) => s.isSubmitting}>
@@ -252,8 +235,8 @@ function Login() {
                   </p>
                 )}
               </div>
-            </FieldGroup>
-          </form>
+            </form.Form>
+          </form.AppForm>
         </div>
       </section>
     </main>
