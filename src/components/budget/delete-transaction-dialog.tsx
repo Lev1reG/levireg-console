@@ -1,6 +1,4 @@
 import { useRef } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { toast } from 'sonner'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -11,10 +9,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '#/components/ui/alert-dialog'
-import { api, apiCode } from '#/lib/api'
+import { useWrite } from '#/hooks/use-write'
+import { api } from '#/lib/api'
 import { BUDGET_KEY, formatRupiah, formatTxDate } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
-import { errorMessage } from '#/lib/error-message'
 
 export function DeleteTransactionDialog({
   transaction,
@@ -23,44 +21,35 @@ export function DeleteTransactionDialog({
   transaction: Transaction | null
   onClose: () => void
 }) {
-  const queryClient = useQueryClient()
   // Keep the last transaction so the text doesn't blank during the close animation.
   const shown = useRef(transaction)
   if (transaction) shown.current = transaction
   const t = shown.current
   const cancelRef = useRef<HTMLButtonElement>(null)
 
-  const del = useMutation({
-    mutationFn: (id: string) =>
+  const { run, busy } = useWrite(
+    (id: string) =>
       api('delete', '/api/v1/budget/transactions/{id}', { path: { id } }),
-  })
-  const refresh = () => queryClient.invalidateQueries({ queryKey: BUDGET_KEY })
-
-  const confirm = async () => {
-    if (!transaction) return
-    try {
-      await del.mutateAsync(transaction.id)
-      toast.success('Transaction deleted')
-      void refresh()
-      onClose()
-    } catch (e) {
-      const code = apiCode(e)
-      if (code === 'transaction_not_found') {
-        toast.info('This transaction no longer exists. The list was refreshed.')
-        void refresh()
-        onClose()
-      } else if (code !== 'unauthorized' && code !== 'forbidden')
-        toast.error(errorMessage(e), {
-          duration: Infinity,
-          action: { label: 'Try again', onClick: () => void confirm() },
-        })
-    }
+    {
+      success: () => 'Transaction deleted',
+      refresh: BUDGET_KEY,
+      onDone: onClose,
+      codes: {
+        transaction_not_found: {
+          kind: 'gone',
+          message: 'This transaction no longer exists. The list was refreshed.',
+        },
+      },
+    },
+  )
+  const confirm = () => {
+    if (transaction) void run(transaction.id)
   }
 
   return (
     <AlertDialog
       open={transaction !== null}
-      onOpenChange={(open) => !open && !del.isPending && onClose()}
+      onOpenChange={(open) => !open && !busy && onClose()}
     >
       <AlertDialogContent initialFocus={cancelRef}>
         <AlertDialogHeader>
@@ -72,15 +61,15 @@ export function DeleteTransactionDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel ref={cancelRef} disabled={del.isPending}>
+          <AlertDialogCancel ref={cancelRef} disabled={busy}>
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
             variant="destructive"
-            disabled={del.isPending}
-            onClick={() => void confirm()}
+            disabled={busy}
+            onClick={confirm}
           >
-            {del.isPending ? 'Deleting…' : 'Delete'}
+            {busy ? 'Deleting…' : 'Delete'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

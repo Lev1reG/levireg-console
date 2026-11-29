@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
 import { format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
-import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
 import { Calendar } from '#/components/ui/calendar'
@@ -37,7 +36,8 @@ import {
   SelectValue,
 } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
-import { api, apiCode, apiEnvelope } from '#/lib/api'
+import { useWrite } from '#/hooks/use-write'
+import { api } from '#/lib/api'
 import {
   AMOUNT_MAX,
   BUDGET_KEY,
@@ -49,7 +49,6 @@ import {
   todayJakarta,
 } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
-import { errorMessage } from '#/lib/error-message'
 
 const schema = z.object({
   category_id: z.string().min(1, 'Choose a category.'),
@@ -120,12 +119,10 @@ function TransactionForm({
   onDone: () => void
   onBusyChange: (busy: boolean) => void
 }) {
-  const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: BUDGET_KEY })
   const { data: categories } = useQuery(categoriesQuery)
 
-  const save = useMutation({
-    mutationFn: (body: {
+  const { run } = useWrite(
+    (body: {
       category_id: string
       amount: number
       date: string
@@ -140,7 +137,36 @@ function TransactionForm({
         : api('post', '/api/v1/budget/transactions', {
             body: { ...body, note: body.note || undefined },
           }),
-  })
+    {
+      success: (body) =>
+        savedToast(transaction ? 'updated' : 'added', body.date, month),
+      refresh: BUDGET_KEY,
+      onDone,
+      onFieldErrors: (errors) =>
+        form.setErrorMap({
+          onSubmit: {
+            form: undefined,
+            fields: Object.fromEntries(
+              Object.entries(errors).map(([k, message]) => [k, { message }]),
+            ),
+          },
+        }),
+      validation: { fields: FIELDS },
+      codes: {
+        transaction_not_found: {
+          kind: 'gone',
+          message: 'This transaction no longer exists. The list was refreshed.',
+        },
+        category_not_found: {
+          kind: 'info',
+          message: 'This category no longer exists. Pick another one.',
+          refresh: categoriesQuery.queryKey,
+        },
+      },
+      retry: () => void form.handleSubmit(),
+    },
+    onBusyChange,
+  )
 
   const form = useForm({
     defaultValues: {
@@ -150,58 +176,13 @@ function TransactionForm({
       note: transaction?.note ?? '',
     },
     validators: { onSubmit: schema },
-    onSubmit: async ({ value, formApi }) => {
-      const body = {
+    onSubmit: async ({ value }) => {
+      await run({
         category_id: value.category_id,
         amount: +value.amount,
         date: value.date,
         note: value.note.trim(),
-      }
-      onBusyChange(true)
-      try {
-        await save.mutateAsync(body)
-        toast.success(
-          savedToast(transaction ? 'updated' : 'added', body.date, month),
-        )
-        void refresh()
-        onDone()
-      } catch (e) {
-        const env = apiEnvelope(e)
-        const code = apiCode(e)
-        const known = Object.entries(env?.errors ?? {}).filter(([k]) =>
-          (FIELDS as readonly string[]).includes(k),
-        )
-        if (code === 'validation_failed' && known.length > 0)
-          formApi.setErrorMap({
-            onSubmit: {
-              form: undefined,
-              fields: Object.fromEntries(
-                known.map(([k, message]) => [k, { message }]),
-              ),
-            },
-          })
-        else if (code === 'transaction_not_found') {
-          toast.info(
-            'This transaction no longer exists. The list was refreshed.',
-          )
-          void refresh()
-          onDone()
-        } else if (code === 'category_not_found') {
-          toast.info('This category no longer exists. Pick another one.')
-          void queryClient.invalidateQueries({
-            queryKey: categoriesQuery.queryKey,
-          })
-        } else if (code !== 'unauthorized' && code !== 'forbidden')
-          toast.error(errorMessage(e), {
-            duration: Infinity,
-            action: {
-              label: 'Try again',
-              onClick: () => void form.handleSubmit(),
-            },
-          })
-      } finally {
-        onBusyChange(false)
-      }
+      })
     },
   })
 

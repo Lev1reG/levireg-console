@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from '@tanstack/react-form'
-import { toast } from 'sonner'
 import { z } from 'zod'
 import { Button } from '#/components/ui/button'
 import {
@@ -21,10 +19,10 @@ import {
 } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group'
-import { api, apiCode } from '#/lib/api'
+import { useWrite } from '#/hooks/use-write'
+import { api } from '#/lib/api'
 import { BUDGET_KEY } from '#/lib/budget'
 import type { Category, Direction } from '#/lib/budget'
-import { errorMessage } from '#/lib/error-message'
 
 const MAX = 50
 const schema = z.object({
@@ -82,11 +80,8 @@ function CategoryForm({
   onDone: () => void
   onBusyChange: (busy: boolean) => void
 }) {
-  const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries({ queryKey: BUDGET_KEY })
-
-  const save = useMutation({
-    mutationFn: (body: { name: string; direction: Direction }) =>
+  const { run } = useWrite(
+    (body: { name: string; direction: Direction }) =>
       category
         ? api('patch', '/api/v1/budget/categories/{id}', {
             path: { id: category.id },
@@ -100,7 +95,39 @@ function CategoryForm({
             },
           })
         : api('post', '/api/v1/budget/categories', { body }),
-  })
+    {
+      success: () => (category ? 'Category updated' : 'Category added'),
+      refresh: BUDGET_KEY,
+      onDone,
+      onFieldErrors: (errors) =>
+        form.setErrorMap({
+          onSubmit: {
+            form: undefined,
+            fields: Object.fromEntries(
+              Object.entries(errors).map(([k, message]) => [k, { message }]),
+            ),
+          },
+        }),
+      codes: {
+        category_name_taken: {
+          kind: 'field',
+          field: 'name',
+          message: 'A category with this name already exists.',
+        },
+        category_in_use: {
+          kind: 'field',
+          field: 'direction',
+          message: "Direction can't change: this category has transactions.",
+        },
+        category_not_found: {
+          kind: 'gone',
+          message: 'This category no longer exists. The list was refreshed.',
+        },
+      },
+      retry: () => void form.handleSubmit(),
+    },
+    onBusyChange,
+  )
 
   const form = useForm({
     defaultValues: {
@@ -108,42 +135,8 @@ function CategoryForm({
       direction: category?.direction ?? 'expense',
     },
     validators: { onSubmit: schema },
-    onSubmit: async ({ value, formApi }) => {
-      const body = { name: value.name.trim(), direction: value.direction }
-      const fieldError = (name: 'name' | 'direction', message: string) =>
-        formApi.setErrorMap({
-          onSubmit: { form: undefined, fields: { [name]: { message } } },
-        })
-      onBusyChange(true)
-      try {
-        await save.mutateAsync(body)
-        toast.success(category ? 'Category updated' : 'Category added')
-        void refresh()
-        onDone()
-      } catch (e) {
-        const code = apiCode(e)
-        if (code === 'category_name_taken')
-          fieldError('name', 'A category with this name already exists.')
-        else if (code === 'category_in_use')
-          fieldError(
-            'direction',
-            "Direction can't change: this category has transactions.",
-          )
-        else if (code === 'category_not_found') {
-          toast.info('This category no longer exists. The list was refreshed.')
-          void refresh()
-          onDone()
-        } else if (code !== 'unauthorized' && code !== 'forbidden')
-          toast.error(errorMessage(e), {
-            duration: Infinity,
-            action: {
-              label: 'Try again',
-              onClick: () => void form.handleSubmit(),
-            },
-          })
-      } finally {
-        onBusyChange(false)
-      }
+    onSubmit: async ({ value }) => {
+      await run({ name: value.name.trim(), direction: value.direction })
     },
   })
 
