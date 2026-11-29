@@ -350,7 +350,7 @@ function TransactionForm({
                 <Textarea
                   id="tx-note"
                   autoComplete="off"
-                  className="min-h-24"
+                  className="field-sizing-fixed min-h-24 resize-y"
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
