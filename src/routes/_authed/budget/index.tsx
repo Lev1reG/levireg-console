@@ -10,7 +10,11 @@ import { Plus } from 'lucide-react'
 import { noop, useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { DeleteTransactionDialog } from '#/components/budget/delete-transaction-dialog'
 import { MonthPicker } from '#/components/budget/month-picker'
-import { Summary, SummarySkeleton } from '#/components/budget/summary'
+import {
+  Summary,
+  SummarySkeleton,
+  WalletBreakdown,
+} from '#/components/budget/summary'
 import { TransactionDialog } from '#/components/budget/transaction-dialog'
 import {
   TransactionsCards,
@@ -36,6 +40,7 @@ import {
   selectedMonth,
   summaryQuery,
   transactionsQuery,
+  walletsQuery,
 } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
 import { PAGING_DEFAULTS, stepBack } from '#/lib/paging'
@@ -50,6 +55,7 @@ export const Route = createFileRoute('/_authed/budget/')({
     const month = selectedMonth(deps.month)
     void queryClient.query(summaryQuery(month)).catch(noop)
     void queryClient.query(categoriesQuery).catch(noop)
+    void queryClient.query(walletsQuery).catch(noop)
     const { data, meta } = await queryClient.query({
       ...transactionsQuery(month, deps),
       staleTime: 'static',
@@ -128,6 +134,42 @@ function CategoryFilter({
   )
 }
 
+function WalletFilter({
+  value,
+  onChange,
+}: {
+  value: string | undefined
+  onChange: (id: string | undefined) => void
+}) {
+  const { data: wallets = [] } = useQuery(walletsQuery)
+  const items = [
+    { value: ALL, label: 'All wallets' },
+    ...wallets.map((w) => ({ value: w.id, label: w.name })),
+  ]
+
+  return (
+    <Select
+      value={value ?? ALL}
+      items={items}
+      onValueChange={(v) => onChange(v === ALL || !v ? undefined : v)}
+    >
+      <SelectTrigger
+        aria-label="Filter by wallet"
+        className="h-11 w-full md:h-8 md:w-56"
+      >
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {items.map((i) => (
+          <SelectItem key={i.value} value={i.value}>
+            {i.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
 function Budget() {
   const search = Route.useSearch()
   const navigate = useNavigate({ from: '/budget/' })
@@ -160,6 +202,7 @@ function Budget() {
       />
 
       <Summary month={month} />
+      <WalletBreakdown month={month} />
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <h2 className="text-lg font-semibold tracking-tight">Transactions</h2>
@@ -170,30 +213,43 @@ function Budget() {
           Manage categories
         </Link>
       </div>
-      <CategoryFilter
-        value={search.category}
-        onChange={(category) =>
-          void navigate({ search: { ...search, category, page: 1 } })
-        }
-      />
+      <div className="flex flex-col gap-3 md:flex-row">
+        <CategoryFilter
+          value={search.category}
+          onChange={(category) =>
+            void navigate({ search: { ...search, category, page: 1 } })
+          }
+        />
+        <WalletFilter
+          value={search.wallet}
+          onChange={(wallet) =>
+            void navigate({ search: { ...search, wallet, page: 1 } })
+          }
+        />
+      </div>
 
       {meta.total === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
-          {search.category ? (
+          {search.category || search.wallet ? (
             <>
               <p className="font-medium">No matching transactions</p>
               <p className="text-sm text-muted-foreground">
-                Nothing in this category for {monthLabel(month)}.
+                Nothing matches these filters for {monthLabel(month)}.
               </p>
               <Button
                 variant="outline"
                 onClick={() =>
                   void navigate({
-                    search: { ...search, category: undefined, page: 1 },
+                    search: {
+                      ...search,
+                      category: undefined,
+                      wallet: undefined,
+                      page: 1,
+                    },
                   })
                 }
               >
-                Clear filter
+                Clear filters
               </Button>
             </>
           ) : (

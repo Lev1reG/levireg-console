@@ -1,8 +1,17 @@
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '#/components/ui/table'
 import { formatRupiah, summaryQuery } from '#/lib/budget'
 import type { MonthlySummary } from '#/lib/budget'
 import { cn } from '#/lib/utils'
@@ -173,5 +182,61 @@ export function Summary({ month }: { month: string }) {
         />
       </div>
     </>
+  )
+}
+
+// Per-Wallet totals of the selected month; `summary.wallets` sums to the month's.
+export function WalletBreakdown({ month }: { month: string }) {
+  const { data } = useQuery(summaryQuery(month))
+  const wallets = data?.wallets
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold tracking-tight">By wallet</h2>
+        <Link
+          to="/budget/wallets"
+          className="text-sm text-muted-foreground underline-offset-4 hover:underline"
+        >
+          Manage wallets
+        </Link>
+      </div>
+      {!wallets ? (
+        <Skeleton className="h-24 w-full" />
+      ) : wallets.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          No wallet activity this month.
+        </p>
+      ) : (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Wallet</TableHead>
+              <TableHead className="text-right">Income</TableHead>
+              <TableHead className="text-right">Expenses</TableHead>
+              <TableHead className="text-right">Net</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {wallets.map((w) => (
+              <TableRow key={w.wallet.id}>
+                <TableCell className="max-w-40 truncate font-medium">
+                  {w.wallet.name}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatRupiah(w.total_income)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formatRupiah(w.total_expense)}
+                </TableCell>
+                <TableCell className="text-right">
+                  <Amount value={w.net} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      )}
+    </section>
   )
 }

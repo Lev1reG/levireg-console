@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { format, parseISO } from 'date-fns'
 import { CalendarIcon } from 'lucide-react'
 import { z } from 'zod'
@@ -23,6 +24,7 @@ import {
   SelectValue,
 } from '#/components/ui/select'
 import { Textarea } from '#/components/ui/textarea'
+import { meQuery } from '#/lib/auth'
 import { useWrite } from '#/hooks/use-write'
 import { api } from '#/lib/api'
 import {
@@ -31,14 +33,18 @@ import {
   NOTE_MAX,
   categoriesQuery,
   cleanAmount,
+  defaultWalletId,
   grouped,
   savedToast,
   todayJakarta,
+  walletsQuery,
 } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
+import { useBudgetStore } from '#/stores/budget'
 
 const schema = z.object({
   category_id: z.string().min(1, 'Choose a category.'),
+  wallet_id: z.string().min(1, 'Choose a wallet.'),
   amount: z
     .string()
     .refine(
@@ -52,7 +58,7 @@ const schema = z.object({
     .max(NOTE_MAX, `Note must be at most ${NOTE_MAX} characters.`),
 })
 
-const FIELDS = ['category_id', 'amount', 'date', 'note'] as const
+const FIELDS = ['category_id', 'wallet_id', 'amount', 'date', 'note'] as const
 
 // `transaction` set = edit, unset = add. `month` (YYYY-MM) is the month being
 // viewed; saving outside it names the saved month in the toast. `defaultDate`
@@ -103,10 +109,15 @@ function TransactionForm({
   onBusyChange: (busy: boolean) => void
 }) {
   const { data: categories } = useQuery(categoriesQuery)
+  const { data: wallets } = useQuery(walletsQuery)
+  const { username } = useSuspenseQuery(meQuery).data
+  const lastWalletId = useBudgetStore(username, (s) => s.lastWalletId)
+  const setLastWalletId = useBudgetStore(username, (s) => s.setLastWalletId)
 
   const { run } = useWrite(
     (body: {
       category_id: string
+      wallet_id: string
       amount: number
       date: string
       note: string
@@ -118,8 +129,7 @@ function TransactionForm({
             body,
           })
         : api('post', '/api/v1/budget/transactions', {
-            // shortcut: empty wallet_id until the Transaction Wallet field lands (next ticket).
-            body: { ...body, wallet_id: '', note: body.note || undefined },
+            body: { ...body, note: body.note || undefined },
           }),
     {
       success: (body) =>
@@ -138,6 +148,12 @@ function TransactionForm({
           message: 'This category no longer exists. Pick another one.',
           refresh: categoriesQuery.queryKey,
         },
+        wallet_not_found: {
+          kind: 'field',
+          field: 'wallet_id',
+          message: 'This wallet no longer exists. Pick another one.',
+          refresh: walletsQuery.queryKey,
+        },
       },
       retry: () => void form.handleSubmit(),
     },
@@ -147,20 +163,29 @@ function TransactionForm({
   const form = useAppForm({
     defaultValues: {
       category_id: transaction?.category.id ?? '',
+      wallet_id: transaction?.wallet.id ?? '',
       amount: transaction ? String(transaction.amount) : '',
       date: transaction?.date ?? defaultDate ?? todayJakarta(),
       note: transaction?.note ?? '',
     },
     validators: { onSubmit: schema },
     onSubmit: async ({ value }) => {
-      await run({
+      const ok = await run({
         category_id: value.category_id,
+        wallet_id: value.wallet_id,
         amount: +value.amount,
         date: value.date,
         note: value.note.trim(),
       })
+      if (ok) setLastWalletId(value.wallet_id)
     },
   })
+
+  // Adds: preselect once Wallets load, unless the User already chose one.
+  useEffect(() => {
+    if (transaction || !wallets || form.getFieldValue('wallet_id')) return
+    form.setFieldValue('wallet_id', defaultWalletId(wallets, lastWalletId))
+  }, [transaction, wallets, lastWalletId, form])
 
   if (categories?.length === 0)
     return (
@@ -177,9 +202,28 @@ function TransactionForm({
       </div>
     )
 
+  if (wallets?.length === 0)
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="font-medium">
+          You need a wallet before you can record transactions.
+        </p>
+        <DialogFooter>
+          <Button render={<Link to="/budget/wallets" />} onClick={onDone}>
+            Go to Wallets
+          </Button>
+        </DialogFooter>
+      </div>
+    )
+
   const items = (categories ?? []).map((c) => ({
     value: c.id,
     label: `${c.name} · ${c.direction === 'income' ? 'Income' : 'Expense'}`,
+  }))
+
+  const walletItems = (wallets ?? []).map((w) => ({
+    value: w.id,
+    label: w.name,
   }))
 
   const date = (value: string) => (value ? parseISO(value) : undefined)
@@ -205,6 +249,35 @@ function TransactionForm({
                   </SelectTrigger>
                   <SelectContent>
                     {items.map((i) => (
+                      <SelectItem key={i.value} value={i.value}>
+                        {i.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </field.FieldShell>
+          )}
+        </form.AppField>
+
+        <form.AppField name="wallet_id">
+          {(field) => (
+            <field.FieldShell label="Wallet">
+              {(id) => (
+                <Select
+                  value={field.state.value || null}
+                  items={walletItems}
+                  onValueChange={(v) => field.handleChange(v ?? '')}
+                >
+                  <SelectTrigger
+                    id={id}
+                    className="h-11 w-full md:h-8"
+                    aria-invalid={!field.state.meta.isValid}
+                  >
+                    <SelectValue placeholder="Select a wallet" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {walletItems.map((i) => (
                       <SelectItem key={i.value} value={i.value}>
                         {i.label}
                       </SelectItem>

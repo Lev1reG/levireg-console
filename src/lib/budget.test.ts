@@ -4,6 +4,7 @@ import {
   balanceAfterOpening,
   cleanAmount,
   cleanSignedAmount,
+  defaultWalletId,
   savedToast,
   currentMonth,
   formatCompactRupiah,
@@ -23,15 +24,28 @@ const parse = (search: unknown) => budgetSearchSchema.parse(search)
 describe('budgetSearchSchema', () => {
   it('accepts valid values', () => {
     const category = '0b2c1f4e-5a6d-4c3b-8e7f-1a2b3c4d5e6f'
+    const wallet = '1c3d2a5f-6b7e-4d4c-9f80-2b3c4d5e6f70'
     expect(
-      parse({ month: '2026-10', category, page: 3, per_page: 50 }),
-    ).toEqual({ month: '2026-10', category, page: 3, per_page: 50 })
+      parse({ month: '2026-10', category, wallet, page: 3, per_page: 50 }),
+    ).toEqual({ month: '2026-10', category, wallet, page: 3, per_page: 50 })
   })
 
   it('falls back to defaults on bad values', () => {
     expect(
-      parse({ month: '2026-13', category: 'x', page: 0, per_page: 7 }),
-    ).toEqual({ month: undefined, category: undefined, page: 1, per_page: 20 })
+      parse({
+        month: '2026-13',
+        category: 'x',
+        wallet: 'y',
+        page: 0,
+        per_page: 7,
+      }),
+    ).toEqual({
+      month: undefined,
+      category: undefined,
+      wallet: undefined,
+      page: 1,
+      per_page: 20,
+    })
     expect(parse({ month: 'abc', page: 'two' })).toMatchObject({
       month: undefined,
       page: 1,
@@ -206,5 +220,26 @@ describe('totalBalance', () => {
 
   it('is 0 for no wallets', () => {
     expect(totalBalance([])).toBe(0)
+  })
+})
+
+describe('defaultWalletId', () => {
+  const a = { id: 'a' }
+  const b = { id: 'b' }
+
+  it('keeps the last-used Wallet while it exists', () => {
+    expect(defaultWalletId([a, b], 'b')).toBe('b')
+    expect(defaultWalletId([a], 'a')).toBe('a')
+  })
+
+  it('falls back to the only Wallet', () => {
+    expect(defaultWalletId([a], undefined)).toBe('a')
+    expect(defaultWalletId([a], 'gone')).toBe('a')
+  })
+
+  it('is empty when the choice is ambiguous or there are no Wallets', () => {
+    expect(defaultWalletId([a, b], undefined)).toBe('')
+    expect(defaultWalletId([a, b], 'gone')).toBe('')
+    expect(defaultWalletId([], 'a')).toBe('')
   })
 })

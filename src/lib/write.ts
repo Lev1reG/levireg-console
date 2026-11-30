@@ -7,7 +7,7 @@ import type { QueryClient, QueryKey } from '@tanstack/react-query'
 // router redirects); 403 is overridable only to `refresh`.
 export type Reaction =
   | { kind: 'gone'; message: string } // info toast, refresh, close
-  | { kind: 'field'; field: string; message: string } // via onFieldErrors
+  | { kind: 'field'; field: string; message: string; refresh?: QueryKey } // via onFieldErrors, then refresh
   | { kind: 'info'; message: string; refresh?: QueryKey } // info toast, stay open
   | { kind: 'refresh'; key?: QueryKey } // refresh only
 
@@ -89,6 +89,7 @@ export async function runWrite<TInput>(
           return
         case 'field':
           policy.onFieldErrors?.({ [reaction.field]: reaction.message })
+          if (reaction.refresh) await refresh(reaction.refresh)
           return
         case 'info':
           toast.info(reaction.message)

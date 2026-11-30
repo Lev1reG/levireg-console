@@ -33,6 +33,7 @@ const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/
 export const budgetSearchSchema = z.object({
   month: z.string().regex(MONTH_RE).optional().catch(undefined),
   category: z.guid().optional().catch(undefined),
+  wallet: z.guid().optional().catch(undefined),
   ...pagingShape,
 })
 
@@ -145,18 +146,24 @@ export const summaryQuery = (month: string) =>
 
 export const transactionsQuery = (
   month: string,
-  { category, page, per_page }: BudgetSearch,
+  { category, wallet, page, per_page }: BudgetSearch,
 ) =>
   queryOptions({
     queryKey: [
       ...BUDGET_KEY,
       'transactions',
       month,
-      { category, page, perPage: per_page },
+      { category, wallet, page, perPage: per_page },
     ],
     queryFn: () =>
       apiPage('get', '/api/v1/budget/transactions', {
-        query: { month, category_id: category, page, per_page },
+        query: {
+          month,
+          category_id: category,
+          wallet_id: wallet,
+          page,
+          per_page,
+        },
       }),
   })
 
@@ -185,6 +192,18 @@ export const cleanSignedAmount = (s: string) => {
   const digits = cleanAmount(s)
   return s.startsWith('-') ? `-${digits}` : digits
 }
+
+// Wallet preselected in the Transaction dialog: the last-used one if it still
+// exists, else the only Wallet, else empty.
+export const defaultWalletId = (
+  wallets: Pick<Wallet, 'id'>[],
+  lastId: string | undefined,
+) =>
+  wallets.some((w) => w.id === lastId)
+    ? lastId!
+    : wallets.length === 1
+      ? wallets[0].id
+      : ''
 
 // The Wallet balance if its Opening balance became `newOpening`.
 export const balanceAfterOpening = (

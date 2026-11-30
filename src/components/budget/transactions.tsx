@@ -14,7 +14,7 @@ import { formatTxDate, txLabel } from '#/lib/budget'
 import type { Transaction } from '#/lib/budget'
 import { Amount } from './amount'
 
-const heads = ['Date', 'Category', 'Note', 'Amount']
+const heads = ['Date', 'Category', 'Wallet', 'Note', 'Amount']
 
 type Actions = {
   onEdit: (t: Transaction) => void
@@ -87,6 +87,7 @@ export function TransactionsTable({
             <TableCell>
               <CategoryCell t={t} />
             </TableCell>
+            <TableCell className="max-w-40 truncate">{t.wallet.name}</TableCell>
             <TableCell className="max-w-xs truncate text-muted-foreground">
               {t.note ?? '—'}
             </TableCell>
@@ -103,10 +104,12 @@ export function TransactionsTable({
   )
 }
 
+// `showDate` is false in the day panel, where every row shares one date.
 export function TransactionsCards({
   items,
+  showDate = true,
   ...actions
-}: { items: Transaction[] } & Actions) {
+}: { items: Transaction[]; showDate?: boolean } & Actions) {
   return (
     <ul className="flex flex-col gap-3">
       {items.map((t) => (
@@ -120,10 +123,13 @@ export function TransactionsCards({
                 <Amount value={signed(t)} className="shrink-0 font-medium" />
               </div>
               <div className="text-xs text-muted-foreground">
-                {formatTxDate(t.date)}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                {t.note ?? '—'}
+                {[
+                  showDate && formatTxDate(t.date),
+                  t.wallet.name,
+                  t.note ?? '—',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               </div>
               <RowActions t={t} {...actions} />
             </CardContent>

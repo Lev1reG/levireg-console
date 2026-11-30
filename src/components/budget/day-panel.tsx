@@ -70,6 +70,7 @@ export function DayPanel({
         <>
           <TransactionsCards
             items={data.data}
+            showDate={false}
             onEdit={onEdit}
             onDelete={onDelete}
           />
