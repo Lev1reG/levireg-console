@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { BudgetCard } from '#/components/dashboard/budget-card'
+import { WalletsCard } from '#/components/dashboard/wallets-card'
 import { PendingUsersCard } from '#/components/dashboard/pending-users-card'
 import { meQuery } from '#/lib/auth'
 
@@ -19,6 +20,7 @@ function Home() {
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
         <BudgetCard />
+        <WalletsCard />
         {me.role === 'superadmin' && <PendingUsersCard />}
       </div>
     </main>
