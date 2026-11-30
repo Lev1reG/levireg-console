@@ -200,8 +200,14 @@ function SalaryPlanner() {
                       style={{ backgroundColor: allocColor(i) }}
                     />
                     {a.name || 'Untitled'}
+                    <span aria-hidden className="text-muted-foreground/50">
+                      |
+                    </span>
                     <span className="font-medium">
                       {formatRupiah(p.rows[i].amount)}
+                    </span>
+                    <span aria-hidden className="text-muted-foreground/50">
+                      |
                     </span>
                     <span className="text-muted-foreground">
                       {pctLabel(p.rows[i].pct)}%
