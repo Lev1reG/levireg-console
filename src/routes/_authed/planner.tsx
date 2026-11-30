@@ -167,7 +167,10 @@ function SalaryPlanner() {
                 <p
                   className={`text-lg font-semibold ${p.over ? 'text-destructive' : ''}`}
                 >
-                  {formatRupiah(Math.abs(p.remaining))}
+                  {formatRupiah(Math.abs(p.remaining))}{' '}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {pctLabel(p.remainingPct)}%
+                  </span>
                 </p>
               </div>
             </div>
@@ -198,7 +201,8 @@ function SalaryPlanner() {
                     />
                     {a.name || 'Untitled'}
                     <span className="text-muted-foreground">
-                      {formatRupiah(p.rows[i].amount)}
+                      {formatRupiah(p.rows[i].amount)} ·{' '}
+                      {pctLabel(p.rows[i].pct)}%
                     </span>
                   </li>
                 ))}

@@ -71,6 +71,7 @@ export function plan(salary: number, rows: Allocation[]) {
     total,
     totalPct: salary > 0 ? round1((total / salary) * 100) : 0,
     remaining,
+    remainingPct: salary > 0 ? round1((Math.abs(remaining) / salary) * 100) : 0,
     over: remaining < 0,
     // Over-allocated bars fill the track by the total, so they never overflow.
     scale: remaining < 0 ? total : salary,
