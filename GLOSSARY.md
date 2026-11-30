@@ -1,6 +1,6 @@
 # levireg-console
 
-Admin dashboard for the personal website. A browser app that Users sign in to and that talks to levireg-core. Shares levireg-core's vocabulary (User, Approved User, Pending User, Role, Superadmin, Member, Category, Transaction, Direction, Income, Expense, Transaction date, Monthly summary); terms below are the ones this app adds or sharpens.
+Admin dashboard for the personal website. A browser app that Users sign in to and that talks to levireg-core. Shares levireg-core's vocabulary (User, Approved User, Pending User, Role, Superadmin, Member, Category, Wallet, Opening balance, Wallet balance, Transaction, Direction, Income, Expense, Transaction date, Monthly summary); terms below are the ones this app adds or sharpens.
 
 ## Language
 
@@ -33,3 +33,7 @@ _Avoid_: budget, category
 
 **Remaining**:
 Salary minus the total of all Allocations. When negative, the plan is **over-allocated**.
+
+**Total balance**:
+The sum of the Wallet balances of all of one User's Wallets. May be negative.
+_Avoid_: net worth, saldo total, total funds
