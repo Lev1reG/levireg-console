@@ -211,6 +211,48 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/api/v1/budget/wallets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List own Wallets
+         * @description All of the caller's Wallets ordered by name ignoring letter case, unpaginated; `data` is `[]` when there are none. Other Users' Wallets are never visible, Superadmins included.
+         */
+        get: operations["listWallets"];
+        put?: never;
+        /** Create a Wallet */
+        post: operations["createWallet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/budget/wallets/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a Wallet */
+        delete: operations["deleteWallet"];
+        options?: never;
+        head?: never;
+        /**
+         * Update a Wallet
+         * @description Partial update; omitted fields are left unchanged.
+         */
+        patch: operations["updateWallet"];
+        trace?: never;
+    };
     "/api/v1/budget/summary": {
         parameters: {
             query?: never;
@@ -220,7 +262,7 @@ export interface paths {
         };
         /**
          * Monthly summary
-         * @description Own Income and Expense totals for `month`, by Transaction date. Each list holds only Categories with a Transaction that month, largest total first. `daily` holds one Daily total per day with a Transaction, newest day first. An empty month returns zeros and empty lists.
+         * @description Own Income and Expense totals for `month`, by Transaction date. Each list holds only Categories with a Transaction that month, largest total first. `daily` holds one Daily total per day with a Transaction, newest day first. `wallets` holds each Wallet with a Transaction that month with its own totals, ordered by name; its totals sum to the month's. An empty month returns zeros and empty lists.
          */
         get: operations["monthlySummary"];
         put?: never;
@@ -284,7 +326,7 @@ export interface components {
          * @description Stable outcome identifier. Must match the Code* constants in internal/handler/response.go.
          * @enum {string}
          */
-        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found" | "category_name_taken" | "category_not_found" | "category_in_use" | "transaction_not_found";
+        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found" | "category_name_taken" | "category_not_found" | "category_in_use" | "transaction_not_found" | "wallet_name_taken" | "wallet_not_found" | "wallet_in_use";
         Category: {
             /** Format: uuid */
             id: string;
@@ -302,6 +344,35 @@ export interface components {
             /** @description Trimmed; 1 to 50 characters. */
             name?: string;
             direction?: components["schemas"]["Direction"];
+        };
+        Wallet: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            opening_balance: number;
+            /**
+             * Format: int64
+             * @description Opening balance plus Income minus Expense Transactions; may be negative.
+             */
+            balance: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        WalletCreate: {
+            /** @description Trimmed; 1 to 50 characters. Unique per User */
+            name: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            opening_balance: number;
+        };
+        WalletUpdate: {
+            /** @description Trimmed; 1 to 50 characters. */
+            name?: string;
+            /** Format: int64 */
+            opening_balance?: number;
         };
         /** @enum {string} */
         Direction: "income" | "expense";
@@ -325,6 +396,11 @@ export interface components {
         Transaction: {
             /** Format: uuid */
             id: string;
+            wallet: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
             category: {
                 /** Format: uuid */
                 id: string;
@@ -348,6 +424,11 @@ export interface components {
              * @description One of the caller's Categories.
              */
             category_id: string;
+            /**
+             * Format: uuid
+             * @description One of the caller's Wallets.
+             */
+            wallet_id: string;
             amount: number;
             /**
              * Format: date
@@ -360,6 +441,11 @@ export interface components {
         TransactionUpdate: {
             /** Format: uuid */
             category_id?: string;
+            /**
+             * Format: uuid
+             * @description Moves the Transaction to this Wallet.
+             */
+            wallet_id?: string;
             amount?: number;
             /** Format: date */
             date?: string;
@@ -377,6 +463,19 @@ export interface components {
             expense: components["schemas"]["SummaryLine"][];
             /** @description One Daily total per day with a Transaction, newest first. */
             daily: components["schemas"]["DailyTotal"][];
+            /** @description One entry per Wallet with a Transaction that month, ordered by name. */
+            wallets: components["schemas"]["WalletTotal"][];
+        };
+        WalletTotal: {
+            wallet: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            };
+            total_income: number;
+            total_expense: number;
+            /** @description Income minus Expense; negative when Expense is larger. */
+            net: number;
         };
         DailyTotal: {
             /**
@@ -430,6 +529,24 @@ export interface components {
         };
         /** @description Code `category_in_use`: the Category has Transactions. */
         CategoryInUse: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
+        /** @description Code `wallet_not_found`: unknown id, malformed id or another User's Wallet. */
+        WalletNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
+        /** @description Code `wallet_in_use`: the Wallet has Transactions. */
+        WalletInUse: {
             headers: {
                 [name: string]: unknown;
             };
@@ -1018,6 +1135,137 @@ export interface operations {
             500: components["responses"]["InternalError"];
         };
     };
+    listWallets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Wallet"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletCreate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the new Wallet. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Wallet"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            /** @description Code `wallet_name_taken`: the name exists for this User, ignoring letter case. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`, no payload. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["WalletNotFound"];
+            409: components["responses"]["WalletInUse"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateWallet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WalletUpdate"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the updated Wallet. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Wallet"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["WalletNotFound"];
+            /** @description Code `wallet_name_taken`. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     monthlySummary: {
         parameters: {
             query: {
@@ -1054,6 +1302,8 @@ export interface operations {
                 date?: string;
                 /** @description Narrows the list and `meta.total` to one Category. */
                 category_id?: string;
+                /** @description Narrows the list and `meta.total` to one Wallet. A malformed value is a 422 Field error; an unknown id returns an empty list. */
+                wallet_id?: string;
                 page?: number;
                 per_page?: number;
             };

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   budgetSearchSchema,
+  balanceAfterOpening,
   cleanAmount,
+  cleanSignedAmount,
   savedToast,
   currentMonth,
   formatCompactRupiah,
@@ -12,6 +14,7 @@ import {
   selectedMonth,
   summarySearch,
   todayJakarta,
+  totalBalance,
   yearOptions,
 } from './budget'
 
@@ -154,5 +157,54 @@ describe('summarySearch', () => {
   it('checks day against the current month when month is absent', () => {
     expect(summarySearch({ day: '2026-11-03' }, now).day).toBe('2026-11-03')
     expect(summarySearch({ day: '2026-10-03' }, now).day).toBeUndefined()
+  })
+})
+
+describe('cleanSignedAmount', () => {
+  it('keeps digits and one leading minus', () => {
+    expect(cleanSignedAmount('-1.500a')).toBe('-1500')
+    expect(cleanSignedAmount('1-2')).toBe('12')
+    expect(cleanSignedAmount('--5')).toBe('-5')
+  })
+
+  it('strips leading zeros after the sign', () => {
+    expect(cleanSignedAmount('007')).toBe('7')
+    expect(cleanSignedAmount('-007')).toBe('-7')
+  })
+
+  it('handles empty, lone minus and zero', () => {
+    expect(cleanSignedAmount('')).toBe('')
+    expect(cleanSignedAmount('abc')).toBe('')
+    expect(cleanSignedAmount('-')).toBe('-')
+    expect(cleanSignedAmount('0')).toBe('')
+    expect(cleanSignedAmount('-0')).toBe('-')
+  })
+})
+
+describe('balanceAfterOpening', () => {
+  const wallet = { opening_balance: 100, balance: 250 }
+
+  it('shifts the balance by the opening change', () => {
+    expect(balanceAfterOpening(wallet, 300)).toBe(450)
+    expect(balanceAfterOpening(wallet, 100)).toBe(250)
+  })
+
+  it('can go negative', () => {
+    expect(balanceAfterOpening(wallet, -500)).toBe(-350)
+  })
+
+  it('handles an empty (0) opening', () => {
+    expect(balanceAfterOpening(wallet, 0)).toBe(150)
+  })
+})
+
+describe('totalBalance', () => {
+  it('sums balances, negatives included', () => {
+    expect(totalBalance([{ balance: 500 }, { balance: -200 }])).toBe(300)
+    expect(totalBalance([{ balance: -1 }, { balance: -2 }])).toBe(-3)
+  })
+
+  it('is 0 for no wallets', () => {
+    expect(totalBalance([])).toBe(0)
   })
 })

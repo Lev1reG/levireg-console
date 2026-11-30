@@ -10,6 +10,13 @@ export type Direction = components['schemas']['Direction']
 // Every budget query key starts with this, so one invalidation refreshes them all.
 export const BUDGET_KEY = ['budget']
 
+export type Wallet = components['schemas']['Wallet']
+
+export const walletsQuery = queryOptions({
+  queryKey: [...BUDGET_KEY, 'wallets'],
+  queryFn: () => api('get', '/api/v1/budget/wallets'),
+})
+
 export const categoriesQuery = queryOptions({
   queryKey: [...BUDGET_KEY, 'categories'],
   queryFn: () => api('get', '/api/v1/budget/categories'),
@@ -172,6 +179,21 @@ export const NOTE_MAX = 255
 // Digits only, no leading zeros ("007" -> "7"); the input stores this string.
 export const cleanAmount = (s: string) =>
   s.replace(/\D/g, '').replace(/^0+/, '')
+
+// Like cleanAmount, but keeps one leading minus ("-" alone stays while typing).
+export const cleanSignedAmount = (s: string) => {
+  const digits = cleanAmount(s)
+  return s.startsWith('-') ? `-${digits}` : digits
+}
+
+// The Wallet balance if its Opening balance became `newOpening`.
+export const balanceAfterOpening = (
+  w: Pick<Wallet, 'opening_balance' | 'balance'>,
+  newOpening: number,
+) => newOpening + (w.balance - w.opening_balance)
+
+export const totalBalance = (wallets: Pick<Wallet, 'balance'>[]) =>
+  wallets.reduce((sum, w) => sum + w.balance, 0)
 
 // Success toast; names the month when the date is outside the viewed one.
 export const savedToast = (

@@ -5,6 +5,7 @@ import {
   Tags,
   Users,
   Wallet,
+  WalletCards,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -28,6 +29,7 @@ export const navGroups: NavGroup[] = [
       { title: 'Budget', to: '/budget', icon: Wallet },
       { title: 'Monthly Summary', to: '/budget/summary', icon: CalendarDays },
       { title: 'Salary Planner', to: '/planner', icon: Calculator },
+      { title: 'Wallets', to: '/budget/wallets', icon: WalletCards },
       { title: 'Categories', to: '/budget/categories', icon: Tags },
     ],
   },

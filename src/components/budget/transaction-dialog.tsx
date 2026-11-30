@@ -118,7 +118,8 @@ function TransactionForm({
             body,
           })
         : api('post', '/api/v1/budget/transactions', {
-            body: { ...body, note: body.note || undefined },
+            // shortcut: empty wallet_id until the Transaction Wallet field lands (next ticket).
+            body: { ...body, wallet_id: '', note: body.note || undefined },
           }),
     {
       success: (body) =>
