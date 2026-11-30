@@ -1,7 +1,13 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Button, buttonVariants } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import { formatRupiah, totalBalance, walletsQuery } from '#/lib/budget'
 import { cn } from '#/lib/utils'
@@ -14,14 +20,16 @@ export function WalletsCard() {
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader>
         <CardTitle>Wallets</CardTitle>
-        <Link
-          to="/budget/wallets"
-          className={buttonVariants({ variant: 'link', size: 'sm' })}
-        >
-          Manage
-        </Link>
+        <CardAction>
+          <Link
+            to="/budget/wallets"
+            className={buttonVariants({ variant: 'link', size: 'sm' })}
+          >
+            Manage
+          </Link>
+        </CardAction>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {isError && !data ? (

@@ -18,10 +18,12 @@ function Home() {
         <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
         <p className="text-sm text-muted-foreground">Signed in as {me.name}.</p>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-4">
+      <div className="grid gap-4 md:grid-cols-2">
         <BudgetCard />
-        <WalletsCard />
-        {me.role === 'superadmin' && <PendingUsersCard />}
+        <div className="flex flex-col gap-4">
+          <WalletsCard />
+          {me.role === 'superadmin' && <PendingUsersCard />}
+        </div>
       </div>
     </main>
   )
