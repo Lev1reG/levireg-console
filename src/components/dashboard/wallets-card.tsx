@@ -10,6 +10,7 @@ const danger = (n: number) => (n < 0 ? 'text-destructive' : '')
 
 export function WalletsCard() {
   const { data, isError, refetch } = useQuery(walletsQuery)
+  const total = data ? totalBalance(data) : 0
 
   return (
     <Card>
@@ -49,10 +50,10 @@ export function WalletsCard() {
               <div
                 className={cn(
                   'text-2xl font-semibold tabular-nums',
-                  danger(totalBalance(data)),
+                  danger(total),
                 )}
               >
-                {formatRupiah(totalBalance(data))}
+                {formatRupiah(total)}
               </div>
             </div>
             {/* shortcut: no row cap, add one if the wallet list grows long */}
