@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { Amount } from '#/components/budget/amount'
 import { TransactionDialog } from '#/components/budget/transaction-dialog'
 import { Button, buttonVariants } from '#/components/ui/button'
+import { cn } from 'cn'
 import {
   Card,
   CardContent,
@@ -107,10 +108,7 @@ export function BudgetCard() {
         <Link
           to="/budget"
           search={PAGING_DEFAULTS}
-          className={buttonVariants({
-            variant: 'outline',
-            className: 'h-11 md:h-8',
-          })}
+          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 md:h-8')}
         >
           View budget
         </Link>

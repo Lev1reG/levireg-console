@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { buttonVariants } from '#/components/ui/button'
+import { cn } from 'cn'
 import {
   Card,
   CardContent,
@@ -27,10 +28,7 @@ export function PendingUsersCard() {
         <Link
           to="/users"
           search={{ status: 'pending', page: 1, per_page: 20 }}
-          className={buttonVariants({
-            variant: 'outline',
-            className: 'h-11 md:h-8',
-          })}
+          className={cn(buttonVariants({ variant: 'outline' }), 'h-11 md:h-8')}
         >
           Review users
         </Link>
