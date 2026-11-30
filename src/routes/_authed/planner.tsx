@@ -70,135 +70,143 @@ function SalaryPlanner() {
   const ask = (kind: Pending) => (empty ? run(kind) : setPending(kind))
 
   return (
-    <main className="flex max-w-3xl flex-col gap-4 p-4 md:p-8">
+    <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">
       <h1 className="text-2xl font-semibold tracking-tight">Salary Planner</h1>
 
-      <Card>
-        <CardContent className="flex flex-col gap-2">
-          <Label htmlFor="salary">Salary received</Label>
-          <InputGroup className="h-11 md:h-9">
-            <InputGroupAddon>
-              <InputGroupText>Rp</InputGroupText>
-            </InputGroupAddon>
-            <InputGroupInput
-              id="salary"
-              inputMode="numeric"
-              placeholder="0"
-              value={salaryRaw && grouped(salary)}
-              onChange={(e) => actions.setSalary(e.target.value)}
-            />
-          </InputGroup>
-          {salary === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Enter your salary to see percents and what is remaining.
-            </p>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
-          <CardTitle>Allocations</CardTitle>
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={() => ask('template')}>
-              50 / 30 / 20 template
-            </Button>
-            <Button variant="outline" onClick={() => ask('clear')}>
-              Clear amounts
-            </Button>
-            <Button onClick={actions.add}>
-              <Plus data-icon="inline-start" />
-              Add allocation
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-2">
-          {empty ? (
-            <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
-              <p className="font-medium text-foreground">No allocations yet</p>
-              <p>Add an allocation or start from the 50 / 30 / 20 template.</p>
-            </div>
-          ) : (
-            allocations.map((a, i) => (
-              <AllocationRow
-                key={a.id}
-                index={i}
-                allocation={a}
-                amount={p.rows[i].amount}
-                pct={p.rows[i].pct}
-                canFill={salary > 0 && p.remaining > 0}
-                onName={(v) => actions.rename(a.id, v)}
-                onAmount={(v) => actions.setAmount(a.id, v)}
-                onPct={(v) => actions.setPct(a.id, v)}
-                onFill={() => actions.fillRest(a.id)}
-                onRemove={() => {
-                  actions.remove(a.id)
-                  toast.success('Allocation removed')
-                }}
-              />
-            ))
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="flex flex-col gap-4">
-          <div className="grid grid-cols-2 gap-4 text-sm">
-            <div>
-              <p className="text-muted-foreground">Total allocated</p>
-              <p className="text-lg font-semibold">
-                {formatRupiah(p.total)}{' '}
-                <span className="text-sm font-normal text-muted-foreground">
-                  {pctLabel(p.totalPct)}%
-                </span>
-              </p>
-            </div>
-            <div>
-              <p className="text-muted-foreground">
-                {p.over ? 'Over-allocated by' : 'Remaining'}
-              </p>
-              <p
-                className={`text-lg font-semibold ${p.over ? 'text-destructive' : ''}`}
-              >
-                {formatRupiah(Math.abs(p.remaining))}
-              </p>
-            </div>
-          </div>
-          <div
-            className="flex h-3 overflow-hidden rounded-full bg-muted"
-            role="img"
-            aria-label="Allocation split"
-          >
-            {p.scale > 0 &&
-              p.rows.map((r, i) => (
-                <div
-                  key={r.id}
-                  style={{
-                    width: `${(r.amount / p.scale) * 100}%`,
-                    backgroundColor: allocColor(i),
-                  }}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="flex flex-col gap-4">
+          <Card>
+            <CardContent className="flex flex-col gap-2">
+              <Label htmlFor="salary">Salary received</Label>
+              <InputGroup className="h-11 md:h-9">
+                <InputGroupAddon>
+                  <InputGroupText>Rp</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="salary"
+                  inputMode="numeric"
+                  placeholder="0"
+                  value={salaryRaw && grouped(salary)}
+                  onChange={(e) => actions.setSalary(e.target.value)}
                 />
-              ))}
-          </div>
-          {!empty && (
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {allocations.map((a, i) => (
-                <li key={a.id} className="flex items-center gap-1.5">
-                  <span
-                    aria-hidden
-                    className="size-2.5 rounded-full"
-                    style={{ backgroundColor: allocColor(i) }}
+              </InputGroup>
+              {salary === 0 && (
+                <p className="text-sm text-muted-foreground">
+                  Enter your salary to see percents and what is remaining.
+                </p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex-row flex-wrap items-center justify-between gap-2">
+              <CardTitle>Allocations</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" onClick={() => ask('template')}>
+                  50 / 30 / 20 template
+                </Button>
+                <Button variant="outline" onClick={() => ask('clear')}>
+                  Clear amounts
+                </Button>
+                <Button onClick={actions.add}>
+                  <Plus data-icon="inline-start" />
+                  Add allocation
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="flex flex-col gap-2">
+              {empty ? (
+                <div className="rounded-2xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  <p className="font-medium text-foreground">
+                    No allocations yet
+                  </p>
+                  <p>
+                    Add an allocation or start from the 50 / 30 / 20 template.
+                  </p>
+                </div>
+              ) : (
+                allocations.map((a, i) => (
+                  <AllocationRow
+                    key={a.id}
+                    index={i}
+                    allocation={a}
+                    amount={p.rows[i].amount}
+                    pct={p.rows[i].pct}
+                    canFill={salary > 0 && p.remaining > 0}
+                    onName={(v) => actions.rename(a.id, v)}
+                    onAmount={(v) => actions.setAmount(a.id, v)}
+                    onPct={(v) => actions.setPct(a.id, v)}
+                    onFill={() => actions.fillRest(a.id)}
+                    onRemove={() => {
+                      actions.remove(a.id)
+                      toast.success('Allocation removed')
+                    }}
                   />
-                  {a.name || 'Untitled'}
-                  <span className="text-muted-foreground">
-                    {formatRupiah(p.rows[i].amount)}
+                ))
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card className="lg:sticky lg:top-4">
+          <CardContent className="flex flex-col gap-4">
+            <div className="grid grid-cols-2 gap-4 text-sm lg:grid-cols-1">
+              <div>
+                <p className="text-muted-foreground">Total allocated</p>
+                <p className="text-lg font-semibold">
+                  {formatRupiah(p.total)}{' '}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {pctLabel(p.totalPct)}%
                   </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">
+                  {p.over ? 'Over-allocated by' : 'Remaining'}
+                </p>
+                <p
+                  className={`text-lg font-semibold ${p.over ? 'text-destructive' : ''}`}
+                >
+                  {formatRupiah(Math.abs(p.remaining))}
+                </p>
+              </div>
+            </div>
+            <div
+              className="flex h-3 overflow-hidden rounded-full bg-muted"
+              role="img"
+              aria-label="Allocation split"
+            >
+              {p.scale > 0 &&
+                p.rows.map((r, i) => (
+                  <div
+                    key={r.id}
+                    style={{
+                      width: `${(r.amount / p.scale) * 100}%`,
+                      backgroundColor: allocColor(i),
+                    }}
+                  />
+                ))}
+            </div>
+            {!empty && (
+              <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                {allocations.map((a, i) => (
+                  <li key={a.id} className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden
+                      className="size-2.5 rounded-full"
+                      style={{ backgroundColor: allocColor(i) }}
+                    />
+                    {a.name || 'Untitled'}
+                    <span className="text-muted-foreground">
+                      {formatRupiah(p.rows[i].amount)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       <AlertDialog
         open={pending !== null}
