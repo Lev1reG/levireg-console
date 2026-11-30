@@ -86,6 +86,12 @@ body {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --alloc-1: oklch(0.62 0.17 255);
+  --alloc-2: oklch(0.65 0.16 150);
+  --alloc-3: oklch(0.75 0.16 75);
+  --alloc-4: oklch(0.62 0.2 10);
+  --alloc-5: oklch(0.58 0.2 295);
+  --alloc-6: oklch(0.65 0.11 195);
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
@@ -121,6 +127,12 @@ body {
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
+  --alloc-1: oklch(0.72 0.17 255);
+  --alloc-2: oklch(0.75 0.16 150);
+  --alloc-3: oklch(0.85 0.16 75);
+  --alloc-4: oklch(0.72 0.2 10);
+  --alloc-5: oklch(0.68 0.2 295);
+  --alloc-6: oklch(0.75 0.11 195);
   --sidebar: oklch(0.205 0 0);
   --sidebar-foreground: oklch(0.985 0 0);
   --sidebar-primary: oklch(0.488 0.243 264.376);

@@ -23,3 +23,13 @@ _Avoid_: logged in, authenticated
 **Write outcome**:
 What the console tells and shows a User after a change they asked levireg-core to make (add, edit, delete, approve, reject) succeeds or fails: confirmation, a refreshed view, a problem tied to one field, or a failure they can try again.
 _Avoid_: mutation result, save response, error handling
+
+**Salary Planner**:
+A tool for splitting one salary into Allocations. Not part of Budget and records no Transactions.
+
+**Allocation**:
+One row of a plan, a name plus either a fixed rupiah amount or a percent of the salary.
+_Avoid_: budget, category
+
+**Remaining**:
+Salary minus the total of all Allocations. When negative, the plan is **over-allocated**.

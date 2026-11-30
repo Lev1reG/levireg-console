@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  Calculator,
   LayoutDashboard,
   Tags,
   Users,
@@ -26,6 +27,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { title: 'Budget', to: '/budget', icon: Wallet },
       { title: 'Monthly Summary', to: '/budget/summary', icon: CalendarDays },
+      { title: 'Salary Planner', to: '/planner', icon: Calculator },
       { title: 'Categories', to: '/budget/categories', icon: Tags },
     ],
   },
