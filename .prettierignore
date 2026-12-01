@@ -3,3 +3,4 @@ pnpm-lock.yaml
 yarn.lock
 src/lib/api.gen.ts
 .claude/
+.agents/
