@@ -7,7 +7,7 @@ Every push to `main` runs `.github/workflows/deploy.yml`: install, `pnpm check`,
 1. `dist/assets/` is uploaded without `--delete`, so tabs still on the previous build keep their chunks.
 2. Other static files (favicon, `robots.txt`) are synced with `--delete`, leaving `assets/` and `index.html` alone.
 3. `index.html` is uploaded last, so it never points at chunks that are not there yet.
-4. Assets that are not in this build **and** older than `ASSET_RETENTION_DAYS` (7) are deleted. Retention is counted at deploy time; there is no cron on the VPS.
+4. Assets that are not in this build **and** older than `ASSET_RETENTION_DAYS` (2) are deleted. Retention is counted at deploy time; there is no cron on the VPS.
 
 A tab that still loses a chunk reloads once (`vite:preloadError` handler in `src/main.tsx`).
 
@@ -39,5 +39,5 @@ The CI key can only run `rsync` inside `/opt/levireg/console`; it is not the roo
 ## Operations
 
 - Manual deploy: Actions → deploy → Run workflow.
-- Rollback: revert the commit on `main`, or run the workflow on an older ref. Old assets from the last 7 days are still on the VPS, so tabs on the bad build keep working meanwhile.
+- Rollback: revert the commit on `main`, or run the workflow on an older ref. Old assets from the last 2 days are still on the VPS, so tabs on the bad build keep working meanwhile.
 - `VITE_API_URL` is set in the workflow (`https://api.levireg.dev`); it is public, since it ends up in the bundle.

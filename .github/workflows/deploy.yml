@@ -14,7 +14,7 @@ concurrency:
 env:
   VITE_API_URL: https://api.levireg.dev
   # Unreferenced assets younger than this stay, so tabs on the previous build keep working.
-  ASSET_RETENTION_DAYS: 7
+  ASSET_RETENTION_DAYS: 2
 
 jobs:
   deploy:
