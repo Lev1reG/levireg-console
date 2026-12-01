@@ -1,0 +1,94 @@
+name: deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits instead of racing the VPS.
+# Rollback: revert on main, or run this workflow on an older ref.
+concurrency:
+  group: deploy-console
+  cancel-in-progress: false
+
+env:
+  VITE_API_URL: https://api.levireg.dev
+  # Unreferenced assets younger than this stay, so tabs on the previous build keep working.
+  ASSET_RETENTION_DAYS: 7
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: levireg-console
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: levireg-console
+      # check-api reads ../levireg-core/api/openapi.yaml; the repo is public, so no token.
+      - uses: actions/checkout@v4
+        with:
+          repository: Lev1reG/levireg-core
+          path: levireg-core
+          sparse-checkout: api
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: levireg-console/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: levireg-console/.nvmrc
+          cache: pnpm
+          cache-dependency-path: levireg-console/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm lint
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm test
+      - run: pnpm check-api
+      - run: pnpm build
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+
+      # The key is locked to rrsync on /opt/levireg/console, so remote paths start at "/".
+      - name: Sync to VPS
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/id_deploy"
+          # 1. New chunks first, nothing deleted: tabs on the old build keep their files.
+          rsync -az -e "$SSH" dist/assets/ "$TARGET:/assets/"
+          # 2. Other static files (favicon, robots.txt); --exclude also protects assets/ and index.html.
+          rsync -az --delete --exclude=/assets/ --exclude=/index.html -e "$SSH" dist/ "$TARGET:/"
+          # 3. index.html last, so it never points at chunks that are not there yet.
+          rsync -az -e "$SSH" dist/index.html "$TARGET:/index.html"
+
+      # rrsync allows no shell, so prune from here: delete remote assets that are not
+      # in this build and are older than ASSET_RETENTION_DAYS.
+      # shortcut: assumes a flat assets/ dir (Vite's default), revisit if chunks get subfolders.
+      - name: Prune old assets
+        env:
+          TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          SSH="ssh -i $HOME/.ssh/id_deploy"
+          cutoff=$(date -u -d "$ASSET_RETENTION_DAYS days ago" +%Y/%m/%d)
+          (cd dist/assets && ls) | sort > current.txt
+          rsync --list-only -e "$SSH" "$TARGET:/assets/" \
+            | awk -v c="$cutoff" '/^-/ && $3 < c { print $5 }' | sort > old.txt
+          comm -23 old.txt current.txt | sed 's|^|/|' > prune.txt
+          echo "pruning $(wc -l < prune.txt) old assets"
+          mkdir empty
+          # Only files listed in prune.txt are deleted; the exclude protects the rest.
+          rsync -r --delete --include-from=prune.txt --exclude='*' -e "$SSH" empty/ "$TARGET:/assets/"

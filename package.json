@@ -1,6 +1,7 @@
 {
   "name": "levireg-console",
   "private": true,
+  "packageManager": "pnpm@10.30.3",
   "type": "module",
   "imports": {
     "#/*": "./src/*"
