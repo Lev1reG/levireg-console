@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import { formatRupiah, summaryQuery } from '#/lib/budget'
+import { formatRupiah, sharePct, summaryQuery } from '#/lib/budget'
 import type { MonthlySummary } from '#/lib/budget'
 import { cn } from '#/lib/utils'
 import { Amount } from './amount'
@@ -73,7 +73,6 @@ function Breakdown({
         ) : (
           <ul className="flex flex-col gap-3">
             {lines.map((l, i) => {
-              const share = Math.round((l.total / total) * 100)
               return (
                 <li
                   key={l.category.id}
@@ -87,14 +86,14 @@ function Breakdown({
                     <span className="shrink-0 tabular-nums">
                       {formatRupiah(l.total)}
                       <span className="ml-2 text-xs text-muted-foreground">
-                        {share}%
+                        {sharePct(l.total, total)}%
                       </span>
                     </span>
                   </div>
                   <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
-                      className={cn('h-full rounded-full', barClass)}
-                      style={{ width: `${share}%` }}
+                      className={cn('h-full min-w-0.5 rounded-full', barClass)}
+                      style={{ width: `${(l.total / total) * 100}%` }}
                     />
                   </div>
                 </li>

@@ -1,4 +1,6 @@
-import { cleanAmount } from './budget'
+import { cleanAmount, pctLabel } from './budget'
+
+export { pctLabel }
 
 // Fields hold the raw input strings; `by` says which one is the source.
 export type Allocation = {
@@ -23,9 +25,6 @@ export function cleanPct(s: string) {
     .split('.')
   return rest.length ? `${int}.${rest.join('')}` : int
 }
-
-// 12.5 -> "12,5"
-export const pctLabel = (n: number | string) => String(n).replace('.', ',')
 
 export const newAllocation = (): Allocation => ({
   id: crypto.randomUUID(),

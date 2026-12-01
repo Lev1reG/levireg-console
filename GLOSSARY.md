@@ -24,6 +24,10 @@ _Avoid_: logged in, authenticated
 What the console tells and shows a User after a change they asked levireg-core to make (add, edit, delete, approve, reject) succeeds or fails: confirmation, a refreshed view, a problem tied to one field, or a failure they can try again.
 _Avoid_: mutation result, save response, error handling
 
+**Category share**:
+The part of a Monthly summary's Income or Expense total that comes from one Category, shown as a percent.
+_Avoid_: allocation, portion
+
 **Salary Planner**:
 A tool for splitting one salary into Allocations. Not part of Budget and records no Transactions.
 

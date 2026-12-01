@@ -17,6 +17,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import {
   currentMonth,
   formatRupiah,
+  sharePct,
   monthLabel,
   summaryQuery,
 } from '#/lib/budget'
@@ -72,7 +73,6 @@ export function BudgetCard() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {top.map((l) => {
-                  const share = Math.round((l.total / data.total_expense) * 100)
                   return (
                     <li key={l.category.id}>
                       <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -82,14 +82,16 @@ export function BudgetCard() {
                         <span className="shrink-0 tabular-nums">
                           {formatRupiah(l.total)}
                           <span className="ml-2 text-xs text-muted-foreground">
-                            {share}%
+                            {sharePct(l.total, data.total_expense)}%
                           </span>
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full bg-red-500"
-                          style={{ width: `${share}%` }}
+                          className="h-full min-w-0.5 rounded-full bg-red-500"
+                          style={{
+                            width: `${(l.total / data.total_expense) * 100}%`,
+                          }}
                         />
                       </div>
                     </li>

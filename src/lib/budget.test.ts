@@ -6,6 +6,7 @@ import {
   cleanSignedAmount,
   defaultWalletId,
   savedToast,
+  sharePct,
   currentMonth,
   formatCompactRupiah,
   formatRupiah,
@@ -241,5 +242,23 @@ describe('defaultWalletId', () => {
     expect(defaultWalletId([a, b], undefined)).toBe('')
     expect(defaultWalletId([a, b], 'gone')).toBe('')
     expect(defaultWalletId([], 'a')).toBe('')
+  })
+})
+
+describe('sharePct', () => {
+  it('rounds to one decimal with a comma', () => {
+    expect(sharePct(1_500_000, 2_207_000)).toBe('68')
+    expect(sharePct(700_000, 2_207_000)).toBe('31,7')
+    expect(sharePct(7_000, 2_207_000)).toBe('0,3')
+    expect(sharePct(5, 5)).toBe('100')
+  })
+
+  it('never shows a nonzero share as 0', () => {
+    expect(sharePct(1_000, 50_000_000)).toBe('<0,1')
+  })
+
+  it('is 0 for an empty part or total', () => {
+    expect(sharePct(0, 100)).toBe('0')
+    expect(sharePct(100, 0)).toBe('0')
   })
 })

@@ -89,6 +89,16 @@ export const grouped = (n: number) =>
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 
+// 12.5 -> "12,5"
+export const pctLabel = (n: number | string) => String(n).replace('.', ',')
+
+// Category share of `total`, one decimal: "31,7"; a nonzero share below 0,05 reads "<0,1".
+export function sharePct(part: number, total: number) {
+  if (part <= 0 || total <= 0) return '0'
+  const v = Math.round((part / total) * 1000) / 10
+  return v === 0 ? '<0,1' : pctLabel(v)
+}
+
 // "Rp 3.500.000"; negative: "-Rp 1.000"
 export const formatRupiah = (n: number) => `${n < 0 ? '-' : ''}Rp ${grouped(n)}`
 
