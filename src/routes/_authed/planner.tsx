@@ -24,8 +24,8 @@ import {
 } from '#/components/ui/input-group'
 import { Label } from '#/components/ui/label'
 import { meQuery } from '#/lib/auth'
-import { formatRupiah, grouped } from '#/lib/budget'
-import { parseAmount, pctLabel, plan } from '#/lib/planner'
+import { formatRupiah, grouped, sharePct } from '#/lib/budget'
+import { parseAmount, plan } from '#/lib/planner'
 import { usePlannerStore } from '#/stores/planner'
 
 export const Route = createFileRoute('/_authed/planner')({
@@ -156,7 +156,7 @@ function SalaryPlanner() {
                 <p className="text-lg font-semibold">
                   {formatRupiah(p.total)}{' '}
                   <span className="text-sm font-normal text-muted-foreground">
-                    {pctLabel(p.totalPct)}%
+                    {sharePct(p.total, salary)}%
                   </span>
                 </p>
               </div>
@@ -169,7 +169,7 @@ function SalaryPlanner() {
                 >
                   {formatRupiah(Math.abs(p.remaining))}{' '}
                   <span className="text-sm font-normal text-muted-foreground">
-                    {pctLabel(p.remainingPct)}%
+                    {sharePct(Math.abs(p.remaining), salary)}%
                   </span>
                 </p>
               </div>
@@ -210,7 +210,7 @@ function SalaryPlanner() {
                       |
                     </span>
                     <span className="text-muted-foreground">
-                      {pctLabel(p.rows[i].pct)}%
+                      {sharePct(p.rows[i].amount, salary)}%
                     </span>
                   </li>
                 ))}

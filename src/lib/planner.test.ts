@@ -30,7 +30,6 @@ describe('plan', () => {
       { id: 'b', amount: 2_000_000, pct: 20 },
     ])
     expect(p.total).toBe(4_500_000)
-    expect(p.totalPct).toBe(45)
     expect(p.remaining).toBe(5_500_000)
     expect(p.over).toBe(false)
     expect(p.scale).toBe(10_000_000)
@@ -70,7 +69,6 @@ describe('plan', () => {
       { id: 'a', amount: 500, pct: 0 },
       { id: 'b', amount: 0, pct: 50 },
     ])
-    expect(p.totalPct).toBe(0)
   })
 })
 
