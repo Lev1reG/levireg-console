@@ -18,6 +18,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
+  useSidebar,
 } from '#/components/ui/sidebar'
 
 export const initials = (name: string) =>
@@ -43,6 +44,7 @@ export function AppSidebar({
   onSignOut,
   signingOut,
 }: Props) {
+  const { setOpenMobile } = useSidebar()
   const { data: pending } = useQuery({
     ...usersCountQuery('pending'),
     enabled: role === 'superadmin',
@@ -77,6 +79,7 @@ export function AppSidebar({
                   <SidebarMenuItem key={to}>
                     <Link
                       to={to}
+                      onClick={() => setOpenMobile(false)}
                       activeOptions={{ exact: true, includeSearch: false }}
                     >
                       {({ isActive }) => (
