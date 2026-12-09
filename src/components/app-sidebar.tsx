@@ -4,6 +4,7 @@ import { LogOut } from 'lucide-react'
 import { navGroups } from '#/components/nav'
 import { Avatar, AvatarFallback } from '#/components/ui/avatar'
 import { Button } from '#/components/ui/button'
+import { publishStatusQuery } from '#/lib/content'
 import { usersCountQuery } from '#/lib/users'
 import {
   Sidebar,
@@ -49,6 +50,10 @@ export function AppSidebar({
     ...usersCountQuery('pending'),
     enabled: role === 'superadmin',
   })
+  const { data: publish } = useQuery({
+    ...publishStatusQuery,
+    enabled: role === 'superadmin',
+  })
   const visibleGroups = navGroups
     .map((g) => ({
       ...g,
@@ -72,7 +77,16 @@ export function AppSidebar({
       <SidebarContent>
         {visibleGroups.map((group) => (
           <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            <SidebarGroupLabel>
+              {group.label}
+              {group.label === 'Content' && publish?.unpublished_changes && (
+                <span
+                  role="img"
+                  aria-label="Unpublished changes"
+                  className="ml-2 size-2 rounded-full bg-amber-500"
+                />
+              )}
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map(({ title, to, icon: Icon }) => (

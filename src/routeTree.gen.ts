@@ -18,6 +18,8 @@ import { Route as AuthedBudgetIndexRouteImport } from './routes/_authed/budget/i
 import { Route as AuthedBudgetCategoriesRouteImport } from './routes/_authed/budget/categories'
 import { Route as AuthedBudgetSummaryRouteImport } from './routes/_authed/budget/summary'
 import { Route as AuthedBudgetWalletsRouteImport } from './routes/_authed/budget/wallets'
+import { Route as AuthedContentCollectionRouteImport } from './routes/_authed/content/$collection'
+import { Route as AuthedContentHeroRouteImport } from './routes/_authed/content/hero'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -63,6 +65,16 @@ const AuthedBudgetWalletsRoute = AuthedBudgetWalletsRouteImport.update({
   path: '/budget/wallets',
   getParentRoute: () => AuthedRoute,
 } as any)
+const AuthedContentCollectionRoute = AuthedContentCollectionRouteImport.update({
+  id: '/content/$collection',
+  path: '/content/$collection',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedContentHeroRoute = AuthedContentHeroRouteImport.update({
+  id: '/content/hero',
+  path: '/content/hero',
+  getParentRoute: () => AuthedRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -72,6 +84,8 @@ export interface FileRoutesByFullPath {
   '/budget/categories': typeof AuthedBudgetCategoriesRoute
   '/budget/summary': typeof AuthedBudgetSummaryRoute
   '/budget/wallets': typeof AuthedBudgetWalletsRoute
+  '/content/$collection': typeof AuthedContentCollectionRoute
+  '/content/hero': typeof AuthedContentHeroRoute
   '/budget/': typeof AuthedBudgetIndexRoute
 }
 export interface FileRoutesByTo {
@@ -82,6 +96,8 @@ export interface FileRoutesByTo {
   '/budget/categories': typeof AuthedBudgetCategoriesRoute
   '/budget/summary': typeof AuthedBudgetSummaryRoute
   '/budget/wallets': typeof AuthedBudgetWalletsRoute
+  '/content/$collection': typeof AuthedContentCollectionRoute
+  '/content/hero': typeof AuthedContentHeroRoute
   '/budget': typeof AuthedBudgetIndexRoute
 }
 export interface FileRoutesById {
@@ -94,6 +110,8 @@ export interface FileRoutesById {
   '/_authed/budget/categories': typeof AuthedBudgetCategoriesRoute
   '/_authed/budget/summary': typeof AuthedBudgetSummaryRoute
   '/_authed/budget/wallets': typeof AuthedBudgetWalletsRoute
+  '/_authed/content/$collection': typeof AuthedContentCollectionRoute
+  '/_authed/content/hero': typeof AuthedContentHeroRoute
   '/_authed/budget/': typeof AuthedBudgetIndexRoute
 }
 export interface FileRouteTypes {
@@ -106,6 +124,8 @@ export interface FileRouteTypes {
     | '/budget/categories'
     | '/budget/summary'
     | '/budget/wallets'
+    | '/content/$collection'
+    | '/content/hero'
     | '/budget/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -116,6 +136,8 @@ export interface FileRouteTypes {
     | '/budget/categories'
     | '/budget/summary'
     | '/budget/wallets'
+    | '/content/$collection'
+    | '/content/hero'
     | '/budget'
   id:
     | '__root__'
@@ -127,6 +149,8 @@ export interface FileRouteTypes {
     | '/_authed/budget/categories'
     | '/_authed/budget/summary'
     | '/_authed/budget/wallets'
+    | '/_authed/content/$collection'
+    | '/_authed/content/hero'
     | '/_authed/budget/'
   fileRoutesById: FileRoutesById
 }
@@ -200,6 +224,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedBudgetWalletsRouteImport
       parentRoute: typeof AuthedRoute
     }
+    '/_authed/content/$collection': {
+      id: '/_authed/content/$collection'
+      path: '/content/$collection'
+      fullPath: '/content/$collection'
+      preLoaderRoute: typeof AuthedContentCollectionRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/content/hero': {
+      id: '/_authed/content/hero'
+      path: '/content/hero'
+      fullPath: '/content/hero'
+      preLoaderRoute: typeof AuthedContentHeroRouteImport
+      parentRoute: typeof AuthedRoute
+    }
   }
 }
 
@@ -210,6 +248,8 @@ interface AuthedRouteChildren {
   AuthedBudgetCategoriesRoute: typeof AuthedBudgetCategoriesRoute
   AuthedBudgetSummaryRoute: typeof AuthedBudgetSummaryRoute
   AuthedBudgetWalletsRoute: typeof AuthedBudgetWalletsRoute
+  AuthedContentCollectionRoute: typeof AuthedContentCollectionRoute
+  AuthedContentHeroRoute: typeof AuthedContentHeroRoute
   AuthedBudgetIndexRoute: typeof AuthedBudgetIndexRoute
 }
 
@@ -220,6 +260,8 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBudgetCategoriesRoute: AuthedBudgetCategoriesRoute,
   AuthedBudgetSummaryRoute: AuthedBudgetSummaryRoute,
   AuthedBudgetWalletsRoute: AuthedBudgetWalletsRoute,
+  AuthedContentCollectionRoute: AuthedContentCollectionRoute,
+  AuthedContentHeroRoute: AuthedContentHeroRoute,
   AuthedBudgetIndexRoute: AuthedBudgetIndexRoute,
 }
 

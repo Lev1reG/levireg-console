@@ -19,8 +19,7 @@ import { useModeration } from '#/components/users/use-moderation'
 import { UsersCards, UsersCardsSkeleton } from '#/components/users/users-cards'
 import { PaginationFooter } from '#/components/pagination-footer'
 import { UsersTable, UsersTableSkeleton } from '#/components/users/users-table'
-import { ForbiddenError } from '#/lib/api'
-import { meQuery } from '#/lib/auth'
+import { requireSuperadmin } from '#/lib/auth'
 import {
   DEFAULT_SEARCH,
   usersCountQuery,
@@ -37,13 +36,7 @@ export const Route = createFileRoute('/_authed/users')({
   validateSearch: usersSearchSchema,
   search: { middlewares: [stripSearchParams(DEFAULT_SEARCH)] },
   loaderDeps: ({ search }) => search,
-  beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.query({
-      ...meQuery,
-      staleTime: 'static',
-    })
-    if (me.role !== 'superadmin') throw new ForbiddenError()
-  },
+  beforeLoad: ({ context }) => requireSuperadmin(context.queryClient),
   loader: async ({ context, deps }) => {
     const { queryClient } = context
     void queryClient.query(usersCountQuery('pending')).catch(noop)

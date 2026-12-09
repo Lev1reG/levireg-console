@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { BudgetCard } from '#/components/dashboard/budget-card'
 import { WalletsCard } from '#/components/dashboard/wallets-card'
+import { ContentCard } from '#/components/dashboard/content-card'
 import { PendingUsersCard } from '#/components/dashboard/pending-users-card'
 import { meQuery } from '#/lib/auth'
 
@@ -22,7 +23,12 @@ function Home() {
         <BudgetCard />
         <div className="flex flex-col gap-4">
           <WalletsCard />
-          {me.role === 'superadmin' && <PendingUsersCard />}
+          {me.role === 'superadmin' && (
+            <>
+              <ContentCard />
+              <PendingUsersCard />
+            </>
+          )}
         </div>
       </div>
     </main>

@@ -211,6 +211,211 @@ export interface paths {
         patch: operations["updateCategory"];
         trace?: never;
     };
+    "/api/v1/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read all Content
+         * @description Hero plus every collection, each list ordered by position. No Session needed.
+         */
+        get: operations["getContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/work-experiences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Work experiences
+         * @description The full list ordered by position, no pagination. No Session needed.
+         */
+        get: operations["listWorkExperiences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/education": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Education
+         * @description The full list ordered by position, no pagination. No Session needed.
+         */
+        get: operations["listEducation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Projects
+         * @description The full list ordered by position, no pagination. No Session needed.
+         */
+        get: operations["listProjects"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/journey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the Journey (Milestones)
+         * @description The full list ordered by position, no pagination. No Session needed.
+         */
+        get: operations["listJourney"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/hero": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the Hero (Superadmin only)
+         * @description Items of `phrases` and `description` are trimmed. `description` must be non-empty, `phrases` needs at least 1 item and none may be empty.
+         */
+        put: operations["replaceHero"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/{collection}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a Content item (Superadmin only)
+         * @description Appends a new item last in the collection and returns it. Every text field is required and non-empty after trimming; `link` is optional but, when present, must be an absolute `http(s)://` URL. `employment_type` must be one of the five values. `technologies` needs at least 1 non-empty item. Markdown is stored as-is. Unknown fields give `bad_request`; an explicit `null` is a Field error; `link` as `""` means no link. An unknown collection returns `content_not_found`.
+         */
+        post: operations["createContentItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unpublished changes (Superadmin only)
+         * @description Whether Content changed since the last Publish. Any Content write counts, even one later undone by hand. Before the first Publish, `unpublished_changes` is always true. Never blocks a Publish.
+         */
+        get: operations["getPublishStatus"];
+        put?: never;
+        /**
+         * Publish Content (Superadmin only)
+         * @description Calls the Netlify build hook so the static site rebuilds with the current Content. On `ok`, Content as it was just before the call counts as published; later edits stay Unpublished changes. A build that Netlify accepts but later fails still counts. `publish_failed` means the site did not rebuild; the hook URL is not configured, Netlify refused it, or it could not be reached in time.
+         */
+        post: operations["publishContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/{collection}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Reorder a Content collection (Superadmin only)
+         * @description Send every current id of the collection exactly once, in the new order. A missing, unknown, duplicate or malformed id gives a Field error on `ids`. The order is set in one statement, so it is never half-applied.
+         */
+        put: operations["reorderContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/{collection}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Permanently delete a Content item (Superadmin only) */
+        delete: operations["deleteContentItem"];
+        options?: never;
+        head?: never;
+        /**
+         * Partially update a Content item (Superadmin only)
+         * @description Only the sent fields change; they follow the same validation as create. At least one field is required; unknown fields give `bad_request` and an explicit `null` is a Field error. Send `link` as `""` to remove the link.
+         */
+        patch: operations["updateContentItem"];
+        trace?: never;
+    };
     "/api/v1/budget/wallets": {
         parameters: {
             query?: never;
@@ -326,7 +531,7 @@ export interface components {
          * @description Stable outcome identifier. Must match the Code* constants in internal/handler/response.go.
          * @enum {string}
          */
-        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found" | "category_name_taken" | "category_not_found" | "category_in_use" | "transaction_not_found" | "wallet_name_taken" | "wallet_not_found" | "wallet_in_use";
+        Code: "ok" | "unauthorized" | "forbidden" | "internal_error" | "validation_failed" | "invalid_credentials" | "bad_request" | "username_taken" | "email_taken" | "rate_limited" | "user_pending" | "user_not_pending" | "user_not_found" | "category_name_taken" | "category_not_found" | "category_in_use" | "content_not_found" | "publish_failed" | "transaction_not_found" | "wallet_name_taken" | "wallet_not_found" | "wallet_in_use";
         Category: {
             /** Format: uuid */
             id: string;
@@ -344,6 +549,82 @@ export interface components {
             /** @description Trimmed; 1 to 50 characters. */
             name?: string;
             direction?: components["schemas"]["Direction"];
+        };
+        PublishStatus: {
+            unpublished_changes: boolean;
+            /**
+             * Format: date-time
+             * @description Last Content write; null if none since this was tracked.
+             */
+            changed_at: string | null;
+            /**
+             * Format: date-time
+             * @description Last successful Publish; null if never.
+             */
+            published_at: string | null;
+        };
+        Hero: {
+            phrases: string[];
+            description: string;
+        };
+        WorkExperience: {
+            /** Format: uuid */
+            id: string;
+            company: string;
+            position: string;
+            /** @description Free text as it should appear; never used for ordering. */
+            period: string;
+            description: string;
+            link: string | null;
+            /** @enum {string} */
+            employment_type: "Full-Time" | "Part-Time" | "Internship" | "Contract" | "Freelance";
+        };
+        Education: {
+            /** Format: uuid */
+            id: string;
+            university: string;
+            degree: string;
+            period: string;
+            link: string | null;
+        };
+        Project: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string;
+            link: string | null;
+            technologies: string[];
+        };
+        Milestone: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string;
+            period: string;
+        };
+        /** @description The item of the addressed collection. */
+        ContentItem: components["schemas"]["WorkExperience"] | components["schemas"]["Education"] | components["schemas"]["Project"] | components["schemas"]["Milestone"];
+        /** @description Fields of the addressed collection (see its item schema, without `id`). Create needs all but `link`; PATCH needs at least the fields to change. */
+        ContentItemInput: {
+            company?: string;
+            position?: string;
+            university?: string;
+            degree?: string;
+            title?: string;
+            description?: string;
+            period?: string;
+            /** @description Absolute http(s) URL. `""` means no link (clears it on PATCH). */
+            link?: string;
+            /** @enum {string} */
+            employment_type?: "Full-Time" | "Part-Time" | "Internship" | "Contract" | "Freelance";
+            technologies?: string[];
+        };
+        Content: {
+            hero: components["schemas"]["Hero"];
+            work_experiences: components["schemas"]["WorkExperience"][];
+            education: components["schemas"]["Education"][];
+            projects: components["schemas"]["Project"][];
+            journey: components["schemas"]["Milestone"][];
         };
         Wallet: {
             /** Format: uuid */
@@ -518,6 +799,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description Code `content_not_found`: unknown collection, unknown id or malformed id. */
+        ContentNotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Envelope"];
+            };
+        };
         /** @description Code `transaction_not_found`: unknown id, malformed id or another User's Transaction. */
         TransactionNotFound: {
             headers: {
@@ -600,7 +890,9 @@ export interface components {
             };
         };
     };
-    parameters: never;
+    parameters: {
+        ContentCollection: "work-experiences" | "education" | "projects" | "journey";
+    };
     requestBodies: never;
     headers: never;
     pathItems: never;
@@ -1131,6 +1423,339 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope"];
                 };
             };
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Content"];
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listWorkExperiences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["WorkExperience"][];
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listEducation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Education"][];
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Project"][];
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    listJourney: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Milestone"][];
+                    };
+                };
+            };
+            500: components["responses"]["InternalError"];
+        };
+    };
+    replaceHero: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Hero"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the new Hero. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["Hero"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    createContentItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: components["parameters"]["ContentCollection"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentItemInput"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the created item. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["ContentItem"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ContentNotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    getPublishStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["PublishStatus"];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    publishContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`: Netlify accepted the build. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            500: components["responses"]["InternalError"];
+            /** @description Code `publish_failed`: the site did not rebuild. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+        };
+    };
+    reorderContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: components["parameters"]["ContentCollection"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    ids: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ContentNotFound"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    deleteContentItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: components["parameters"]["ContentCollection"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Code `ok`. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ContentNotFound"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    updateContentItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                collection: components["parameters"]["ContentCollection"];
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContentItemInput"];
+            };
+        };
+        responses: {
+            /** @description Code `ok` with the updated item. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope"] & {
+                        data?: components["schemas"]["ContentItem"];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["ContentNotFound"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
         };

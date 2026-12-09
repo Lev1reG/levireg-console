@@ -1,6 +1,11 @@
 import {
+  BriefcaseBusiness,
   CalendarDays,
   Calculator,
+  FolderGit2,
+  GraduationCap,
+  Map,
+  Sparkles,
   LayoutDashboard,
   Tags,
   Users,
@@ -31,6 +36,41 @@ export const navGroups: NavGroup[] = [
       { title: 'Salary Planner', to: '/planner', icon: Calculator },
       { title: 'Wallets', to: '/budget/wallets', icon: WalletCards },
       { title: 'Categories', to: '/budget/categories', icon: Tags },
+    ],
+  },
+  {
+    label: 'Content',
+    items: [
+      {
+        title: 'Hero',
+        to: '/content/hero',
+        icon: Sparkles,
+        superadminOnly: true,
+      },
+      {
+        title: 'Work experience',
+        to: '/content/work-experiences',
+        icon: BriefcaseBusiness,
+        superadminOnly: true,
+      },
+      {
+        title: 'Education',
+        to: '/content/education',
+        icon: GraduationCap,
+        superadminOnly: true,
+      },
+      {
+        title: 'Projects',
+        to: '/content/projects',
+        icon: FolderGit2,
+        superadminOnly: true,
+      },
+      {
+        title: 'Journey',
+        to: '/content/journey',
+        icon: Map,
+        superadminOnly: true,
+      },
     ],
   },
   {
