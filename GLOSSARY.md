@@ -1,6 +1,6 @@
 # levireg-console
 
-Admin dashboard for the personal website. A browser app that Users sign in to and that talks to levireg-core. Shares levireg-core's vocabulary (User, Approved User, Pending User, Role, Superadmin, Member, Category, Wallet, Opening balance, Wallet balance, Transaction, Direction, Income, Expense, Transaction date, Monthly summary); terms below are the ones this app adds or sharpens.
+Admin dashboard for the personal website. A browser app that Users sign in to and that talks to levireg-core. Shares levireg-core's vocabulary (User, Approved User, Pending User, Role, Superadmin, Member, Category, Wallet, Opening balance, Wallet balance, Transaction, Direction, Income, Expense, Transaction date, Monthly summary, Content, Hero, Work experience, Education, Project, Milestone, Journey, Period, Publish, Unpublished changes); terms below are the ones this app adds or sharpens.
 
 ## Language
 
