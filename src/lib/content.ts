@@ -245,6 +245,33 @@ export const CONTENT_CODES: Partial<Record<Code, Reaction>> = {
   },
 }
 
+export type Hero = Schemas['Hero']
+
+// Hero has no endpoint of its own: read it from the whole-Content response.
+export const heroQuery = queryOptions({
+  queryKey: [...CONTENT_KEY, 'hero'],
+  queryFn: () => api('get', '/api/v1/content'),
+  select: (c) => c.hero,
+})
+
+// The PUT trims every phrase and the description, so the form does too.
+export const heroToInput = (v: Hero): Hero => ({
+  phrases: v.phrases.map((p) => p.trim()),
+  description: v.description.trim(),
+})
+
+// Keys match the form fields: `phrases[i]` per phrase, `phrases` for the
+// list, `description`.
+export function validateHero(v: Hero): Record<string, string> {
+  const errors: Record<string, string> = {}
+  if (v.phrases.length === 0) errors.phrases = 'Add at least one phrase.'
+  v.phrases.forEach((p, i) => {
+    if (!p.trim()) errors[`phrases[${i}]`] = 'Phrase is required.'
+  })
+  if (!v.description.trim()) errors.description = 'Description is required.'
+  return errors
+}
+
 export const collectionQuery = (slug: CollectionSlug) =>
   queryOptions({
     queryKey: [...CONTENT_KEY, slug],

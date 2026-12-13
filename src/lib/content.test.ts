@@ -11,7 +11,9 @@ import {
   validateForm,
   COLLECTION_SLUGS,
   educationRow,
+  heroToInput,
   isCollectionSlug,
+  validateHero,
   journeyRow,
   projectRow,
   publishSummary,
@@ -323,5 +325,28 @@ describe('reorder', () => {
       for (let to = -1; to <= ids.length; to++)
         expect([...reorder(ids, moved, to)].sort()).toEqual(ids)
     expect(ids).toEqual(['a', 'b', 'c', 'd'])
+  })
+})
+
+describe('hero form', () => {
+  it('trims phrases and description', () => {
+    expect(heroToInput({ phrases: [' a ', 'b'], description: ' d ' })).toEqual({
+      phrases: ['a', 'b'],
+      description: 'd',
+    })
+  })
+
+  it('accepts a valid hero', () => {
+    expect(validateHero({ phrases: ['a'], description: 'd' })).toEqual({})
+  })
+
+  it('flags an empty list, blank phrases and a blank description', () => {
+    expect(validateHero({ phrases: [], description: ' ' })).toEqual({
+      phrases: 'Add at least one phrase.',
+      description: 'Description is required.',
+    })
+    expect(validateHero({ phrases: ['a', ' '], description: 'd' })).toEqual({
+      'phrases[1]': 'Phrase is required.',
+    })
   })
 })
