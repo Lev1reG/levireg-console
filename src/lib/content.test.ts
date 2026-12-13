@@ -1,6 +1,14 @@
+import { AxiosError } from 'axios'
 import { describe, expect, it } from 'vitest'
+import { runWrite } from './write'
 import {
   COLLECTIONS,
+  CONTENT_CODES,
+  CONTENT_KEY,
+  emptyForm,
+  formToInput,
+  itemToForm,
+  validateForm,
   COLLECTION_SLUGS,
   educationRow,
   isCollectionSlug,
@@ -9,7 +17,10 @@ import {
   publishSummary,
   workExperienceRow,
 } from './content'
+import type { CollectionSlug } from './content'
+import type { components } from './api.gen'
 
+type Item = components['schemas']['ContentItem']
 const id = '1'
 const fmt = (iso: string) => `<${iso}>`
 
@@ -138,5 +149,151 @@ describe('publishSummary', () => {
     )
     expect(s.changed).toBe('No edits recorded')
     expect(s.published).toBe('Never published')
+  })
+})
+
+const items: Record<CollectionSlug, Item> = {
+  'work-experiences': {
+    id,
+    company: 'Acme',
+    position: 'Engineer',
+    period: '2020',
+    description: 'd',
+    link: null,
+    employment_type: 'Contract',
+  },
+  education: {
+    id,
+    university: 'U',
+    degree: 'B',
+    period: '2016',
+    link: 'https://u.test',
+  },
+  projects: {
+    id,
+    title: 'T',
+    description: 'd',
+    link: null,
+    technologies: ['Go'],
+  },
+  journey: { id, title: 'T', description: 'd', period: '2015' },
+}
+
+describe('item <-> form <-> input', () => {
+  for (const slug of COLLECTION_SLUGS) {
+    it(`${slug} round-trips`, () => {
+      const { fields } = COLLECTIONS[slug]
+      const item = items[slug]
+      const input = formToInput(fields, itemToForm(fields, item))
+      const { id: _id, ...rest } = item
+      // A null link comes back as "" (clears it on PATCH); all else is equal.
+      expect(input).toEqual({
+        ...rest,
+        ...('link' in rest ? { link: rest.link ?? '' } : {}),
+      })
+    })
+  }
+
+  it('shows a null link as empty and sends an emptied link as ""', () => {
+    const { fields } = COLLECTIONS.projects
+    const form = itemToForm(fields, items.projects)
+    expect(form.link).toBe('')
+    expect(formToInput(fields, { ...form, link: '  ' }).link).toBe('')
+  })
+
+  it('trims text and drops blank tags', () => {
+    const { fields } = COLLECTIONS.projects
+    expect(
+      formToInput(fields, {
+        title: ' T ',
+        description: ' d ',
+        link: '',
+        technologies: [' Go ', ' '],
+      }),
+    ).toEqual({ title: 'T', description: 'd', link: '', technologies: ['Go'] })
+  })
+
+  it('empty form defaults employment type to the first option', () => {
+    expect(emptyForm(COLLECTIONS['work-experiences'].fields)).toMatchObject({
+      employment_type: 'Full-Time',
+      company: '',
+    })
+  })
+})
+
+describe('validateForm', () => {
+  it('requires every field but link, and at least one tag', () => {
+    const { fields } = COLLECTIONS.projects
+    expect(Object.keys(validateForm(fields, emptyForm(fields))).sort()).toEqual(
+      ['description', 'technologies', 'title'],
+    )
+  })
+
+  it('passes a complete item', () => {
+    const { fields } = COLLECTIONS.education
+    expect(validateForm(fields, itemToForm(fields, items.education))).toEqual(
+      {},
+    )
+  })
+})
+
+describe('content write policies', () => {
+  const apiError = (code: string, errors?: Record<string, string>) =>
+    new AxiosError('fail', undefined, undefined, undefined, {
+      status: 400,
+      statusText: '',
+      headers: {},
+      config: {} as never,
+      data: { code, errors },
+    })
+  const run = async (error: unknown) => {
+    const calls: unknown[][] = []
+    const deps = {
+      toast: {
+        success: (m: string) => calls.push(['success', m]),
+        info: (m: string) => calls.push(['info', m]),
+        error: (m: string) => calls.push(['error', m]),
+      },
+      queryClient: {
+        invalidateQueries: (f?: { queryKey?: unknown }) => {
+          calls.push(['refresh', f?.queryKey])
+          return Promise.resolve()
+        },
+      },
+    }
+    await runWrite(
+      deps,
+      () => Promise.reject(error),
+      {
+        success: () => 'ok',
+        refresh: CONTENT_KEY,
+        onDone: () => calls.push(['done']),
+        onFieldErrors: (e) => calls.push(['fields', e]),
+        codes: CONTENT_CODES,
+        validation: { fields: ['title'] },
+      },
+      'x',
+    )
+    return calls
+  }
+
+  it('internal_error shows in the sheet, no toast', async () => {
+    expect(await run(apiError('internal_error'))).toEqual([
+      ['fields', { form: 'Something went wrong. Nothing was saved.' }],
+    ])
+  })
+
+  it('content_not_found toasts, refreshes the prefix, closes', async () => {
+    expect(await run(apiError('content_not_found'))).toEqual([
+      ['info', 'This item no longer exists. The list was refreshed.'],
+      ['refresh', CONTENT_KEY],
+      ['done'],
+    ])
+  })
+
+  it('validation_failed maps to fields', async () => {
+    expect(await run(apiError('validation_failed', { title: 'bad' }))).toEqual([
+      ['fields', { title: 'bad' }],
+    ])
   })
 })

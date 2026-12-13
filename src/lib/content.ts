@@ -1,9 +1,17 @@
 import { queryOptions } from '@tanstack/react-query'
 import { api } from './api'
 import { formatDate } from './format'
+import type { Code } from './api'
 import type { components } from './api.gen'
+import type { Reaction } from './write'
 
 type Schemas = components['schemas']
+export type Item = Schemas['ContentItem']
+export type ContentItemInput = Schemas['ContentItemInput']
+
+// Every Content query hangs off this prefix, so one refresh covers the
+// collection lists and the publish status.
+export const CONTENT_KEY = ['content'] as const
 
 // Content is editable elsewhere; never render a non-http(s) link as clickable.
 const safeLink = (l: string | null) => (l && /^https?:\/\//i.test(l) ? l : null)
@@ -50,32 +58,97 @@ export const journeyRow = (m: Schemas['Milestone']): Row => ({
   link: null,
 })
 
-function entry<T>(
+export type FieldKind = 'text' | 'textarea' | 'select' | 'tags'
+export type FieldSpec = {
+  name: keyof ContentItemInput
+  label: string
+  kind: FieldKind
+  required: boolean
+  help?: string
+}
+// A form value is a string, or the tag list of `technologies`.
+export type FormValues = Record<string, string | string[]>
+
+export const EMPLOYMENT_TYPES = [
+  'Full-Time',
+  'Part-Time',
+  'Internship',
+  'Contract',
+  'Freelance',
+] as const satisfies readonly NonNullable<ContentItemInput['employment_type']>[]
+
+const text = (name: FieldSpec['name'], label: string): FieldSpec => ({
+  name,
+  label,
+  kind: 'text',
+  required: true,
+})
+const textarea = (name: FieldSpec['name'], label: string): FieldSpec => ({
+  name,
+  label,
+  kind: 'textarea',
+  required: true,
+})
+const period: FieldSpec = {
+  ...text('period', 'Period'),
+  help: 'Free text, shown as typed.',
+}
+const link: FieldSpec = { ...text('link', 'Link'), required: false }
+
+function entry<T extends Item>(
   label: string,
+  singular: string,
+  fields: FieldSpec[],
   list: () => Promise<T[]>,
   row: (item: T) => Row,
 ) {
-  return { label, load: async () => (await list()).map(row) }
+  return {
+    label,
+    singular,
+    fields,
+    load: list as () => Promise<Item[]>,
+    row: row as (item: Item) => Row,
+  }
 }
 
 export const COLLECTIONS = {
   'work-experiences': entry(
     'Work experience',
+    'work experience',
+    [
+      text('company', 'Company'),
+      text('position', 'Position'),
+      { ...text('employment_type', 'Employment type'), kind: 'select' },
+      period,
+      textarea('description', 'Description'),
+      link,
+    ],
     () => api('get', '/api/v1/content/work-experiences'),
     workExperienceRow,
   ),
   education: entry(
     'Education',
+    'education',
+    [text('university', 'University'), text('degree', 'Degree'), period, link],
     () => api('get', '/api/v1/content/education'),
     educationRow,
   ),
   projects: entry(
     'Projects',
+    'project',
+    [
+      text('title', 'Title'),
+      textarea('description', 'Description'),
+      { ...text('technologies', 'Technologies'), kind: 'tags' },
+      link,
+    ],
     () => api('get', '/api/v1/content/projects'),
     projectRow,
   ),
   journey: entry(
     'Journey',
+    'milestone',
+    [text('title', 'Title'), period, textarea('description', 'Description')],
     () => api('get', '/api/v1/content/journey'),
     journeyRow,
   ),
@@ -87,16 +160,90 @@ export const COLLECTION_SLUGS = Object.keys(COLLECTIONS) as CollectionSlug[]
 export const isCollectionSlug = (s: string): s is CollectionSlug =>
   Object.hasOwn(COLLECTIONS, s)
 
+const isTags = (f: FieldSpec) => f.kind === 'tags'
+
+export const emptyForm = (fields: FieldSpec[]): FormValues =>
+  Object.fromEntries(
+    fields.map((f) => [
+      f.name,
+      isTags(f) ? [] : f.kind === 'select' ? EMPLOYMENT_TYPES[0] : '',
+    ]),
+  )
+
+// A `null` link (and any missing value) shows as empty.
+export function itemToForm(fields: FieldSpec[], item: Item): FormValues {
+  const source = item as Record<string, unknown>
+  return Object.fromEntries(
+    fields.map((f) => {
+      const v = source[f.name]
+      return [
+        f.name,
+        isTags(f)
+          ? [...((v as string[] | undefined) ?? [])]
+          : ((v as string | null) ?? ''),
+      ]
+    }),
+  )
+}
+
+// Create and PATCH both send every field; an empty link is `""`, which clears it.
+export function formToInput(
+  fields: FieldSpec[],
+  values: FormValues,
+): ContentItemInput {
+  return Object.fromEntries(
+    fields.map((f) => {
+      const v = values[f.name]
+      return [
+        f.name,
+        Array.isArray(v) ? v.map((t) => t.trim()).filter(Boolean) : v.trim(),
+      ]
+    }),
+  )
+}
+
+// Client-side required checks; the server stays the judge of everything else.
+export function validateForm(
+  fields: FieldSpec[],
+  values: FormValues,
+): Record<string, string> {
+  const errors: Record<string, string> = {}
+  for (const f of fields) {
+    if (!f.required) continue
+    const v = values[f.name]
+    const empty = Array.isArray(v) ? v.every((t) => !t.trim()) : !v.trim()
+    if (empty)
+      errors[f.name] = isTags(f)
+        ? 'Add at least one technology.'
+        : `${f.label} is required.`
+  }
+  return errors
+}
+
+// Error code reactions shared by every Content write. `form` is the sheet's
+// own alert, outside any field.
+export const CONTENT_CODES: Partial<Record<Code, Reaction>> = {
+  internal_error: {
+    kind: 'field',
+    field: 'form',
+    message: 'Something went wrong. Nothing was saved.',
+  },
+  content_not_found: {
+    kind: 'gone',
+    message: 'This item no longer exists. The list was refreshed.',
+  },
+}
+
 export const collectionQuery = (slug: CollectionSlug) =>
   queryOptions({
-    queryKey: ['content', slug],
+    queryKey: [...CONTENT_KEY, slug],
     queryFn: COLLECTIONS[slug].load,
   })
 
 // Status is a Superadmin-only endpoint; callers gate with `enabled`.
 // No polling: it refreshes after a Publish and on remount.
 export const publishStatusQuery = queryOptions({
-  queryKey: ['content', 'publish'],
+  queryKey: [...CONTENT_KEY, 'publish'],
   queryFn: () => api('get', '/api/v1/content/publish'),
 })
 

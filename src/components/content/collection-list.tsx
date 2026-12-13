@@ -1,11 +1,19 @@
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Pencil, Trash2 } from 'lucide-react'
 import { Badge } from '#/components/ui/badge'
-import { buttonVariants } from '#/components/ui/button'
+import { Button, buttonVariants } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
 import { Skeleton } from '#/components/ui/skeleton'
 import type { Row } from '#/lib/content'
 
-export function CollectionList({ rows }: { rows: Row[] }) {
+export function CollectionList({
+  rows,
+  onEdit,
+  onDelete,
+}: {
+  rows: Row[]
+  onEdit: (id: string) => void
+  onDelete: (id: string) => void
+}) {
   if (rows.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed p-10 text-center">
@@ -49,6 +57,22 @@ export function CollectionList({ rows }: { rows: Row[] }) {
                     <ExternalLink data-icon="inline-end" />
                   </a>
                 )}
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={`Edit ${r.title}`}
+                  onClick={() => onEdit(r.id)}
+                >
+                  <Pencil />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label={`Delete ${r.title}`}
+                  onClick={() => onDelete(r.id)}
+                >
+                  <Trash2 />
+                </Button>
               </div>
             </CardContent>
           </Card>
