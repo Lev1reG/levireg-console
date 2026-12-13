@@ -16,6 +16,7 @@ import { Card, CardContent } from '#/components/ui/card'
 import { FieldError, FieldGroup } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { Textarea } from '#/components/ui/textarea'
+import { HeroTypewriter } from '#/components/content/hero-typewriter'
 import { setFieldErrors, useAppForm } from '#/components/form'
 import { useWrite } from '#/hooks/use-write'
 import { api } from '#/lib/api'
@@ -219,9 +220,9 @@ export function HeroForm({ hero }: { hero: Hero }) {
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">
                   Preview
                 </p>
-                <p className="text-2xl font-semibold tracking-tight">
-                  {v.phrases[0]?.trim() || 'First phrase'}
-                </p>
+                <HeroTypewriter
+                  phrases={v.phrases.map((p) => p.trim()).filter(Boolean)}
+                />
                 <p className="whitespace-pre-wrap text-muted-foreground">
                   {v.description.trim() || 'Description'}
                 </p>
