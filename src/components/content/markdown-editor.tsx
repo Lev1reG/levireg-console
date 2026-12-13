@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import {
   BoldItalicUnderlineToggles,
   CreateLink,
@@ -29,17 +28,13 @@ export default function MarkdownEditor({
   onChange: (markdown: string) => void
   onBlur: () => void
 }) {
-  // Popups (link dialog) portal here so they inherit the themed variables.
-  const [container, setContainer] = useState<HTMLDivElement | null>(null)
-
   return (
-    <div ref={setContainer} id={id} data-invalid={invalid}>
+    <div id={id} data-invalid={invalid}>
       <MDXEditor
         markdown={value}
         // Ignore the normalisation fired on mount, or the sheet would open dirty.
         onChange={(md, initial) => !initial && onChange(md)}
         onBlur={onBlur}
-        overlayContainer={container}
         className="mdx-shadcn"
         contentEditableClassName="min-h-32 px-2.5 py-2 text-base md:text-sm [&_a]:text-primary [&_a]:underline [&_ol]:list-decimal [&_ul]:list-disc [&_ol]:pl-5 [&_ul]:pl-5"
         plugins={[

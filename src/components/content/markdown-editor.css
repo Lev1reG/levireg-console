@@ -1,6 +1,6 @@
 /* Maps MDXEditor's colour variables onto the shadcn tokens (light + dark). */
 div.mdx-shadcn {
-  --baseBase: transparent;
+  --baseBase: var(--background);
   --baseBg: transparent;
   --baseBgSubtle: var(--muted);
   --baseBgHover: color-mix(in oklab, var(--foreground) 8%, transparent);
@@ -9,7 +9,9 @@ div.mdx-shadcn {
   --baseBorder: var(--border);
   --baseBorderHover: var(--ring);
   --baseSolid: var(--muted-foreground);
-  --baseSolidHover: var(--foreground);
+  --baseSolidHover: var(--muted-foreground);
+  --accentSolidHover: var(--primary);
+  --accentBorder: var(--primary);
   --baseText: var(--muted-foreground);
   --baseTextContrast: var(--foreground);
   --accentBgSubtle: var(--accent);
@@ -38,6 +40,9 @@ div.mdx-shadcn:focus-within {
   border-color: var(--destructive);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
 }
+div.mdx-shadcn [class*='diffSourceToggle_'] {
+  background: transparent;
+}
 div.mdx-shadcn [role='toolbar'] {
   background: transparent;
   border-bottom: 1px solid var(--border);
@@ -63,4 +68,17 @@ div.mdx-shadcn .cm-cursor {
 }
 div.mdx-shadcn .cm-selectionBackground {
   background: color-mix(in oklab, var(--primary) 25%, transparent) !important;
+}
+/* `className` also lands on the link-popup host (in <body>): it must not paint or take space. */
+div.mdx-shadcn.mdxeditor-popup-container {
+  height: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  /* Mounted in <body>: sit above the Sheet (z-50) so the link popup is visible. */
+  z-index: 100;
+}
+/* MDXEditor positions its `fixed` link-popup anchor relative to the editor root; a transform makes the root the containing block so it lands on the selection. */
+div.mdx-shadcn:not(.mdxeditor-popup-container) {
+  transform: translateZ(0);
 }
