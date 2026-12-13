@@ -163,6 +163,7 @@ export function HeroForm({ hero }: { hero: Hero }) {
                     {(id) => (
                       <Textarea
                         id={id}
+                        className="resize-y"
                         value={field.state.value}
                         onBlur={field.handleBlur}
                         onChange={(e) => field.handleChange(e.target.value)}
