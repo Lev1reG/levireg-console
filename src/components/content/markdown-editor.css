@@ -1,9 +1,10 @@
 /* Maps MDXEditor's colour variables onto the shadcn tokens (light + dark). */
 div.mdx-shadcn {
+  --baseBase: transparent;
   --baseBg: transparent;
   --baseBgSubtle: var(--muted);
-  --baseBgHover: var(--accent);
-  --baseBgActive: var(--accent);
+  --baseBgHover: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --baseBgActive: color-mix(in oklab, var(--foreground) 14%, transparent);
   --baseLine: var(--border);
   --baseBorder: var(--border);
   --baseBorderHover: var(--ring);
@@ -41,4 +42,25 @@ div.mdx-shadcn [role='toolbar'] {
   background: transparent;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
+}
+/* Source / diff mode is CodeMirror, which ships a light-only theme. */
+div.mdx-shadcn .cm-editor {
+  background: transparent;
+  color: var(--foreground);
+  outline: none;
+}
+div.mdx-shadcn .cm-gutters {
+  background: transparent;
+  color: var(--muted-foreground);
+  border: 0;
+}
+div.mdx-shadcn .cm-activeLine,
+div.mdx-shadcn .cm-activeLineGutter {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+div.mdx-shadcn .cm-cursor {
+  border-left-color: var(--foreground);
+}
+div.mdx-shadcn .cm-selectionBackground {
+  background: color-mix(in oklab, var(--primary) 25%, transparent) !important;
 }
