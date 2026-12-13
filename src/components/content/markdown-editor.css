@@ -1,0 +1,44 @@
+/* Maps MDXEditor's colour variables onto the shadcn tokens (light + dark). */
+div.mdx-shadcn {
+  --baseBg: transparent;
+  --baseBgSubtle: var(--muted);
+  --baseBgHover: var(--accent);
+  --baseBgActive: var(--accent);
+  --baseLine: var(--border);
+  --baseBorder: var(--border);
+  --baseBorderHover: var(--ring);
+  --baseSolid: var(--muted-foreground);
+  --baseSolidHover: var(--foreground);
+  --baseText: var(--muted-foreground);
+  --baseTextContrast: var(--foreground);
+  --accentBgSubtle: var(--accent);
+  --accentBg: var(--accent);
+  --accentBgHover: var(--accent);
+  --accentBgActive: var(--accent);
+  --accentSolid: var(--primary);
+  --accentText: var(--primary);
+  --accentTextContrast: var(--foreground);
+  --font-body: var(--font-sans);
+  --basePageBg: var(--popover);
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--input) 50%, transparent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-2xl);
+  overflow: hidden;
+  transition:
+    color 0.2s,
+    box-shadow 0.2s;
+}
+div.mdx-shadcn:focus-within {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 30%, transparent);
+}
+[data-invalid='true'] > div.mdx-shadcn {
+  border-color: var(--destructive);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent);
+}
+div.mdx-shadcn [role='toolbar'] {
+  background: transparent;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}

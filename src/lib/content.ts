@@ -58,7 +58,7 @@ export const journeyRow = (m: Schemas['Milestone']): Row => ({
   link: null,
 })
 
-export type FieldKind = 'text' | 'textarea' | 'select' | 'tags'
+export type FieldKind = 'text' | 'textarea' | 'markdown' | 'select' | 'tags'
 export type FieldSpec = {
   name: keyof ContentItemInput
   label: string
@@ -120,7 +120,7 @@ export const COLLECTIONS = {
       text('position', 'Position'),
       { ...text('employment_type', 'Employment type'), kind: 'select' },
       period,
-      textarea('description', 'Description'),
+      { ...textarea('description', 'Description'), kind: 'markdown' },
       link,
     ],
     () => api('get', '/api/v1/content/work-experiences'),

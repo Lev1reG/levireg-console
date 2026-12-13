@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Suspense, lazy, useRef, useState } from 'react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,6 +26,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '#/components/ui/sheet'
+import { Skeleton } from '#/components/ui/skeleton'
 import { Textarea } from '#/components/ui/textarea'
 import { FieldGroup } from '#/components/ui/field'
 import { setFieldErrors, useAppForm } from '#/components/form'
@@ -44,6 +45,10 @@ import {
 } from '#/lib/content'
 import type { CollectionSlug, ContentItemInput } from '#/lib/content'
 import type { components } from '#/lib/api.gen'
+
+const MarkdownEditor = lazy(
+  () => import('#/components/content/markdown-editor'),
+)
 
 type Item = components['schemas']['ContentItem']
 
@@ -167,6 +172,20 @@ export function ItemSheet({
                                 invalid={invalid}
                                 onChange={field.handleChange}
                               />
+                            )
+                          if (f.kind === 'markdown')
+                            return (
+                              <Suspense
+                                fallback={<Skeleton className="h-40 w-full" />}
+                              >
+                                <MarkdownEditor
+                                  id={id}
+                                  value={v as string}
+                                  invalid={invalid}
+                                  onChange={field.handleChange}
+                                  onBlur={field.handleBlur}
+                                />
+                              </Suspense>
                             )
                           if (f.kind === 'select')
                             return (
