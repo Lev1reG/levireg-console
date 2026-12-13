@@ -15,6 +15,7 @@ import {
   journeyRow,
   projectRow,
   publishSummary,
+  reorder,
   workExperienceRow,
 } from './content'
 import type { CollectionSlug } from './content'
@@ -295,5 +296,32 @@ describe('content write policies', () => {
     expect(await run(apiError('validation_failed', { title: 'bad' }))).toEqual([
       ['fields', { title: 'bad' }],
     ])
+  })
+})
+
+describe('reorder', () => {
+  const ids = ['a', 'b', 'c', 'd']
+
+  it('moves up and down one slot', () => {
+    expect(reorder(ids, 'c', 1)).toEqual(['a', 'c', 'b', 'd'])
+    expect(reorder(ids, 'b', 2)).toEqual(['a', 'c', 'b', 'd'])
+  })
+
+  it('moves to the first and last position', () => {
+    expect(reorder(ids, 'd', 0)).toEqual(['d', 'a', 'b', 'c'])
+    expect(reorder(ids, 'a', 3)).toEqual(['b', 'c', 'd', 'a'])
+  })
+
+  it('returns the same array for a no-op or unknown move', () => {
+    expect(reorder(ids, 'b', 1)).toBe(ids)
+    expect(reorder(ids, 'a', -1)).toBe(ids)
+    expect(reorder(ids, 'x', 2)).toBe(ids)
+  })
+
+  it('keeps every id exactly once and does not mutate the input', () => {
+    for (const moved of ids)
+      for (let to = -1; to <= ids.length; to++)
+        expect([...reorder(ids, moved, to)].sort()).toEqual(ids)
+    expect(ids).toEqual(['a', 'b', 'c', 'd'])
   })
 })

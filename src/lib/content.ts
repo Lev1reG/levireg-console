@@ -220,6 +220,17 @@ export function validateForm(
   return errors
 }
 
+// Moves `id` to index `to` (clamped), keeping every id exactly once. A no-op
+// move (unknown id, same slot) returns `ids` itself so callers can skip the save.
+export function reorder(ids: string[], id: string, to: number): string[] {
+  const from = ids.indexOf(id)
+  const target = Math.max(0, Math.min(ids.length - 1, to))
+  if (from < 0 || from === target) return ids
+  const next = ids.filter((i) => i !== id)
+  next.splice(target, 0, id)
+  return next
+}
+
 // Error code reactions shared by every Content write. `form` is the sheet's
 // own alert, outside any field.
 export const CONTENT_CODES: Partial<Record<Code, Reaction>> = {

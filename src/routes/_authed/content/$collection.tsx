@@ -1,7 +1,12 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { noop, useQuery } from '@tanstack/react-query'
+import {
+  noop,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 import { PublishCard } from '#/components/content/publish-card'
 import {
   CollectionList,
@@ -10,9 +15,16 @@ import {
 import { DeleteItemDialog } from '#/components/content/delete-item-dialog'
 import { ItemSheet } from '#/components/content/item-sheet'
 import { Button } from '#/components/ui/button'
+import { api } from '#/lib/api'
 import { requireSuperadmin } from '#/lib/auth'
 import type { Item } from '#/lib/content'
-import { COLLECTIONS, collectionQuery, isCollectionSlug } from '#/lib/content'
+import {
+  COLLECTIONS,
+  collectionQuery,
+  isCollectionSlug,
+  publishStatusQuery,
+  reorder,
+} from '#/lib/content'
 
 export const Route = createFileRoute('/_authed/content/$collection')({
   staticData: { crumb: 'Content' },
@@ -40,6 +52,38 @@ function Collection() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const rows = data?.map(COLLECTIONS[slug].row)
 
+  const queryClient = useQueryClient()
+  const listKey = collectionQuery(slug).queryKey
+  const save = useMutation({
+    mutationFn: (ids: string[]) =>
+      api('put', '/api/v1/content/{collection}/order', {
+        path: { collection: slug },
+        body: { ids },
+      }),
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: listKey })
+      const previous = queryClient.getQueryData(listKey)
+      queryClient.setQueryData(
+        listKey,
+        (old) => old && ids.map((id) => old.find((i) => i.id === id)!),
+      )
+      return { previous }
+    },
+    onError: (_e, _ids, ctx) => {
+      queryClient.setQueryData(listKey, ctx?.previous)
+      void queryClient.invalidateQueries({ queryKey: listKey })
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: publishStatusQuery.queryKey }),
+  })
+
+  function move(id: string, to: number) {
+    if (!data) return
+    const ids = data.map((i) => i.id)
+    const next = reorder(ids, id, to)
+    if (next !== ids) save.mutate(next)
+  }
+
   return (
     <main className="flex max-w-6xl flex-col gap-4 p-4 md:p-8">
       <div className="flex items-baseline gap-3">
@@ -61,6 +105,22 @@ function Collection() {
         </Button>
       </div>
       <PublishCard />
+      <p
+        role={save.isError ? 'alert' : 'status'}
+        className={
+          save.isError
+            ? 'text-sm text-destructive'
+            : 'text-sm text-muted-foreground'
+        }
+      >
+        {save.isPending
+          ? 'Saving order…'
+          : save.isError
+            ? "Couldn't save the new order. It was reset."
+            : save.isSuccess
+              ? 'Order saved'
+              : null}
+      </p>
       {rows ? (
         <CollectionList
           rows={rows}
@@ -68,6 +128,8 @@ function Collection() {
             setSheet({ slug, item: data?.find((i) => i.id === id) })
           }
           onDelete={setDeleting}
+          onMove={move}
+          disabled={save.isPending}
         />
       ) : isError ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
